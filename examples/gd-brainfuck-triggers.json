@@ -1,0 +1,704 @@
+{
+  "format": "gd-brainfuck-triggers",
+  "entryGroup": 1,
+  "opts": {
+    "itemBase": 1,
+    "groupBase": 1,
+    "wrap8": true,
+    "tick": 0.02,
+    "labels": {
+      "0": "a",
+      "1": "b",
+      "2": "c",
+      "3": "tmp0",
+      "4": "tmp1",
+      "5": "tmp2"
+    }
+  },
+  "items": [
+    {
+      "cell": 0,
+      "item": 1,
+      "name": "a"
+    },
+    {
+      "cell": 1,
+      "item": 2,
+      "name": "b"
+    },
+    {
+      "cell": 2,
+      "item": 3,
+      "name": "c"
+    },
+    {
+      "cell": 3,
+      "item": 4,
+      "name": "tmp0"
+    }
+  ],
+  "groups": [
+    {
+      "id": 1,
+      "note": "",
+      "triggers": [
+        1,
+        2,
+        3,
+        4
+      ]
+    },
+    {
+      "id": 2,
+      "note": "Prueba del bucle sobre «a» (Item 1)",
+      "triggers": [
+        5,
+        6
+      ]
+    },
+    {
+      "id": 3,
+      "note": "",
+      "triggers": [
+        7,
+        8,
+        9,
+        14,
+        19,
+        24,
+        25
+      ]
+    },
+    {
+      "id": 4,
+      "note": "Prueba del bucle sobre «tmp0» (Item 4)",
+      "triggers": [
+        26,
+        27
+      ]
+    },
+    {
+      "id": 5,
+      "note": "",
+      "triggers": [
+        28,
+        29,
+        30,
+        31,
+        32
+      ]
+    },
+    {
+      "id": 6,
+      "note": "Prueba del bucle sobre «b» (Item 2)",
+      "triggers": [
+        33,
+        34
+      ]
+    },
+    {
+      "id": 7,
+      "note": "",
+      "triggers": [
+        35,
+        36,
+        37,
+        42,
+        43,
+        44,
+        45
+      ]
+    },
+    {
+      "id": 8,
+      "note": "Prueba del bucle sobre «tmp0» (Item 4)",
+      "triggers": [
+        46
+      ]
+    },
+    {
+      "id": 9,
+      "note": "",
+      "triggers": [
+        47,
+        48,
+        49,
+        50,
+        51
+      ]
+    },
+    {
+      "id": 10,
+      "note": "Wrap 8 bits de «a» (Item 1)",
+      "triggers": [
+        10,
+        11
+      ]
+    },
+    {
+      "id": 11,
+      "note": "Desbordamiento: -256 a Item 1",
+      "triggers": [
+        12
+      ]
+    },
+    {
+      "id": 12,
+      "note": "Subdesbordamiento: +256 a Item 1",
+      "triggers": [
+        13
+      ]
+    },
+    {
+      "id": 13,
+      "note": "Wrap 8 bits de «c» (Item 3)",
+      "triggers": [
+        15,
+        16
+      ]
+    },
+    {
+      "id": 14,
+      "note": "Desbordamiento: -256 a Item 3",
+      "triggers": [
+        17
+      ]
+    },
+    {
+      "id": 15,
+      "note": "Subdesbordamiento: +256 a Item 3",
+      "triggers": [
+        18
+      ]
+    },
+    {
+      "id": 16,
+      "note": "Wrap 8 bits de «tmp0» (Item 4)",
+      "triggers": [
+        20,
+        21
+      ]
+    },
+    {
+      "id": 17,
+      "note": "Desbordamiento: -256 a Item 4",
+      "triggers": [
+        22
+      ]
+    },
+    {
+      "id": 18,
+      "note": "Subdesbordamiento: +256 a Item 4",
+      "triggers": [
+        23
+      ]
+    },
+    {
+      "id": 19,
+      "note": "Wrap 8 bits de «b» (Item 2)",
+      "triggers": [
+        38,
+        39
+      ]
+    },
+    {
+      "id": 20,
+      "note": "Desbordamiento: -256 a Item 2",
+      "triggers": [
+        40
+      ]
+    },
+    {
+      "id": 21,
+      "note": "Subdesbordamiento: +256 a Item 2",
+      "triggers": [
+        41
+      ]
+    }
+  ],
+  "triggers": [
+    {
+      "type": "Pickup",
+      "group": 1,
+      "item": 1,
+      "count": 3,
+      "override": true,
+      "note": "Item 1 = 3",
+      "id": 1
+    },
+    {
+      "type": "Pickup",
+      "group": 1,
+      "item": 2,
+      "count": 4,
+      "override": true,
+      "note": "Item 2 = 4",
+      "id": 2
+    },
+    {
+      "type": "Pickup",
+      "group": 1,
+      "item": 3,
+      "count": 0,
+      "override": true,
+      "note": "Item 3 = 0",
+      "id": 3
+    },
+    {
+      "type": "Spawn",
+      "group": 1,
+      "target": 2,
+      "delay": 0.02,
+      "note": "Siguiente paso",
+      "id": 4
+    },
+    {
+      "type": "Count",
+      "group": 2,
+      "item": 1,
+      "target": 0,
+      "mode": "larger",
+      "spawn": 3,
+      "multi": true,
+      "note": "Item 1 > 0 → cuerpo",
+      "id": 5
+    },
+    {
+      "type": "Count",
+      "group": 2,
+      "item": 1,
+      "target": 0,
+      "mode": "equals",
+      "spawn": 4,
+      "multi": true,
+      "note": "Item 1 = 0 → salir",
+      "id": 6
+    },
+    {
+      "type": "Pickup",
+      "group": 3,
+      "item": 1,
+      "count": -1,
+      "override": false,
+      "note": "Item 1 -= 1",
+      "id": 7
+    },
+    {
+      "type": "Pickup",
+      "group": 3,
+      "item": 3,
+      "count": 1,
+      "override": false,
+      "note": "Item 3 += 1",
+      "id": 8
+    },
+    {
+      "type": "Pickup",
+      "group": 3,
+      "item": 4,
+      "count": 1,
+      "override": false,
+      "note": "Item 4 += 1",
+      "id": 9
+    },
+    {
+      "type": "Count",
+      "group": 10,
+      "item": 1,
+      "target": 255,
+      "mode": "larger",
+      "spawn": 11,
+      "multi": true,
+      "note": "Item 1 > 255",
+      "id": 10
+    },
+    {
+      "type": "Count",
+      "group": 10,
+      "item": 1,
+      "target": 0,
+      "mode": "smaller",
+      "spawn": 12,
+      "multi": true,
+      "note": "Item 1 < 0",
+      "id": 11
+    },
+    {
+      "type": "Pickup",
+      "group": 11,
+      "item": 1,
+      "count": -256,
+      "override": false,
+      "note": "Item 1 -= 256",
+      "id": 12
+    },
+    {
+      "type": "Pickup",
+      "group": 12,
+      "item": 1,
+      "count": 256,
+      "override": false,
+      "note": "Item 1 += 256",
+      "id": 13
+    },
+    {
+      "type": "Spawn",
+      "group": 3,
+      "target": 10,
+      "delay": 0.02,
+      "note": "Comprobar wrap de Item 1",
+      "id": 14
+    },
+    {
+      "type": "Count",
+      "group": 13,
+      "item": 3,
+      "target": 255,
+      "mode": "larger",
+      "spawn": 14,
+      "multi": true,
+      "note": "Item 3 > 255",
+      "id": 15
+    },
+    {
+      "type": "Count",
+      "group": 13,
+      "item": 3,
+      "target": 0,
+      "mode": "smaller",
+      "spawn": 15,
+      "multi": true,
+      "note": "Item 3 < 0",
+      "id": 16
+    },
+    {
+      "type": "Pickup",
+      "group": 14,
+      "item": 3,
+      "count": -256,
+      "override": false,
+      "note": "Item 3 -= 256",
+      "id": 17
+    },
+    {
+      "type": "Pickup",
+      "group": 15,
+      "item": 3,
+      "count": 256,
+      "override": false,
+      "note": "Item 3 += 256",
+      "id": 18
+    },
+    {
+      "type": "Spawn",
+      "group": 3,
+      "target": 13,
+      "delay": 0.02,
+      "note": "Comprobar wrap de Item 3",
+      "id": 19
+    },
+    {
+      "type": "Count",
+      "group": 16,
+      "item": 4,
+      "target": 255,
+      "mode": "larger",
+      "spawn": 17,
+      "multi": true,
+      "note": "Item 4 > 255",
+      "id": 20
+    },
+    {
+      "type": "Count",
+      "group": 16,
+      "item": 4,
+      "target": 0,
+      "mode": "smaller",
+      "spawn": 18,
+      "multi": true,
+      "note": "Item 4 < 0",
+      "id": 21
+    },
+    {
+      "type": "Pickup",
+      "group": 17,
+      "item": 4,
+      "count": -256,
+      "override": false,
+      "note": "Item 4 -= 256",
+      "id": 22
+    },
+    {
+      "type": "Pickup",
+      "group": 18,
+      "item": 4,
+      "count": 256,
+      "override": false,
+      "note": "Item 4 += 256",
+      "id": 23
+    },
+    {
+      "type": "Spawn",
+      "group": 3,
+      "target": 16,
+      "delay": 0.02,
+      "note": "Comprobar wrap de Item 4",
+      "id": 24
+    },
+    {
+      "type": "Spawn",
+      "group": 3,
+      "target": 2,
+      "delay": 0.04,
+      "note": "Siguiente paso",
+      "id": 25
+    },
+    {
+      "type": "Count",
+      "group": 4,
+      "item": 4,
+      "target": 0,
+      "mode": "larger",
+      "spawn": 5,
+      "multi": true,
+      "note": "Item 4 > 0 → cuerpo",
+      "id": 26
+    },
+    {
+      "type": "Count",
+      "group": 4,
+      "item": 4,
+      "target": 0,
+      "mode": "equals",
+      "spawn": 6,
+      "multi": true,
+      "note": "Item 4 = 0 → salir",
+      "id": 27
+    },
+    {
+      "type": "Pickup",
+      "group": 5,
+      "item": 4,
+      "count": -1,
+      "override": false,
+      "note": "Item 4 -= 1",
+      "id": 28
+    },
+    {
+      "type": "Pickup",
+      "group": 5,
+      "item": 1,
+      "count": 1,
+      "override": false,
+      "note": "Item 1 += 1",
+      "id": 29
+    },
+    {
+      "type": "Spawn",
+      "group": 5,
+      "target": 16,
+      "delay": 0.02,
+      "note": "Comprobar wrap de Item 4",
+      "id": 30
+    },
+    {
+      "type": "Spawn",
+      "group": 5,
+      "target": 10,
+      "delay": 0.02,
+      "note": "Comprobar wrap de Item 1",
+      "id": 31
+    },
+    {
+      "type": "Spawn",
+      "group": 5,
+      "target": 4,
+      "delay": 0.04,
+      "note": "Siguiente paso",
+      "id": 32
+    },
+    {
+      "type": "Count",
+      "group": 6,
+      "item": 2,
+      "target": 0,
+      "mode": "larger",
+      "spawn": 7,
+      "multi": true,
+      "note": "Item 2 > 0 → cuerpo",
+      "id": 33
+    },
+    {
+      "type": "Count",
+      "group": 6,
+      "item": 2,
+      "target": 0,
+      "mode": "equals",
+      "spawn": 8,
+      "multi": true,
+      "note": "Item 2 = 0 → salir",
+      "id": 34
+    },
+    {
+      "type": "Pickup",
+      "group": 7,
+      "item": 2,
+      "count": -1,
+      "override": false,
+      "note": "Item 2 -= 1",
+      "id": 35
+    },
+    {
+      "type": "Pickup",
+      "group": 7,
+      "item": 3,
+      "count": 1,
+      "override": false,
+      "note": "Item 3 += 1",
+      "id": 36
+    },
+    {
+      "type": "Pickup",
+      "group": 7,
+      "item": 4,
+      "count": 1,
+      "override": false,
+      "note": "Item 4 += 1",
+      "id": 37
+    },
+    {
+      "type": "Count",
+      "group": 19,
+      "item": 2,
+      "target": 255,
+      "mode": "larger",
+      "spawn": 20,
+      "multi": true,
+      "note": "Item 2 > 255",
+      "id": 38
+    },
+    {
+      "type": "Count",
+      "group": 19,
+      "item": 2,
+      "target": 0,
+      "mode": "smaller",
+      "spawn": 21,
+      "multi": true,
+      "note": "Item 2 < 0",
+      "id": 39
+    },
+    {
+      "type": "Pickup",
+      "group": 20,
+      "item": 2,
+      "count": -256,
+      "override": false,
+      "note": "Item 2 -= 256",
+      "id": 40
+    },
+    {
+      "type": "Pickup",
+      "group": 21,
+      "item": 2,
+      "count": 256,
+      "override": false,
+      "note": "Item 2 += 256",
+      "id": 41
+    },
+    {
+      "type": "Spawn",
+      "group": 7,
+      "target": 19,
+      "delay": 0.02,
+      "note": "Comprobar wrap de Item 2",
+      "id": 42
+    },
+    {
+      "type": "Spawn",
+      "group": 7,
+      "target": 13,
+      "delay": 0.02,
+      "note": "Comprobar wrap de Item 3",
+      "id": 43
+    },
+    {
+      "type": "Spawn",
+      "group": 7,
+      "target": 16,
+      "delay": 0.02,
+      "note": "Comprobar wrap de Item 4",
+      "id": 44
+    },
+    {
+      "type": "Spawn",
+      "group": 7,
+      "target": 6,
+      "delay": 0.04,
+      "note": "Siguiente paso",
+      "id": 45
+    },
+    {
+      "type": "Count",
+      "group": 8,
+      "item": 4,
+      "target": 0,
+      "mode": "larger",
+      "spawn": 9,
+      "multi": true,
+      "note": "Item 4 > 0 → cuerpo",
+      "id": 46
+    },
+    {
+      "type": "Pickup",
+      "group": 9,
+      "item": 4,
+      "count": -1,
+      "override": false,
+      "note": "Item 4 -= 1",
+      "id": 47
+    },
+    {
+      "type": "Pickup",
+      "group": 9,
+      "item": 2,
+      "count": 1,
+      "override": false,
+      "note": "Item 2 += 1",
+      "id": 48
+    },
+    {
+      "type": "Spawn",
+      "group": 9,
+      "target": 16,
+      "delay": 0.02,
+      "note": "Comprobar wrap de Item 4",
+      "id": 49
+    },
+    {
+      "type": "Spawn",
+      "group": 9,
+      "target": 19,
+      "delay": 0.02,
+      "note": "Comprobar wrap de Item 2",
+      "id": 50
+    },
+    {
+      "type": "Spawn",
+      "group": 9,
+      "target": 8,
+      "delay": 0.04,
+      "note": "Siguiente paso",
+      "id": 51
+    }
+  ],
+  "stats": {
+    "triggers": 51,
+    "pickup": 21,
+    "count": 15,
+    "spawn": 15,
+    "groups": 21,
+    "items": 4
+  },
+  "warnings": []
+}

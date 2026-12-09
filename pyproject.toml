@@ -1,0 +1,16 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "gd-brainfuck-importer"
+version = "0.1.0"
+description = "Convierte triggers JSON de gd-brainfuck en objetos de Geometry Dash"
+requires-python = ">=3.10"
+
+[project.scripts]
+gd-brainfuck-importer = "gd_brainfuck_importer.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["gd_brainfuck_importer*"]
