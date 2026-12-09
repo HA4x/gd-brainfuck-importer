@@ -4,3 +4,6 @@ __pycache__/
 dist/
 build/
 output/
+
+CCLocalLevels_backup.dat
+CCLocalLevels_test.dat
