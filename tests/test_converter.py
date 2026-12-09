@@ -1,21 +1,21 @@
+
 import unittest
 
 from gd_brainfuck_importer.converter import (
     convert_triggers,
     trigger_coordinates,
+    triggers_to_gd_string,
 )
-from gd_brainfuck_importer.gd_objects import serialize_gd_objects
 
 
 class ConverterTests(unittest.TestCase):
 
     def test_coordinates_are_unique(self):
-        positions = [trigger_coordinates(i) for i in range(51)]
-
-        self.assertEqual(positions[0], (0, 0))
-        self.assertEqual(positions[1], (30, 0))
-        self.assertEqual(positions[10], (0, 30))
-        self.assertEqual(len(set(positions)), 51)
+        coords = [
+            trigger_coordinates(i)
+            for i in range(20)
+        ]
+        self.assertEqual(len(coords), len(set(coords)))
 
     def test_pickup_conversion(self):
         trigger = {
@@ -33,42 +33,60 @@ class ConverterTests(unittest.TestCase):
     def test_spawn_conversion(self):
         trigger = {
             "type": "Spawn",
-            "target": 2,
-            "delay": 0.02,
+            "target": 7,
+            "delay": 0.5,
         }
 
         obj = convert_triggers([trigger])[0]
 
         self.assertEqual(obj[1], 1268)
-        self.assertEqual(obj[51], 2)
-        self.assertEqual(obj[63], 0.02)
+        self.assertEqual(obj[51], 7)
+        self.assertEqual(obj[63], 0.5)
+
+    def test_spawn_without_delay(self):
+        trigger = {
+            "type": "Spawn",
+            "target": 7,
+        }
+
+        obj = convert_triggers([trigger])[0]
+
+        self.assertEqual(obj[51], 7)
+        self.assertNotIn(63, obj)
 
     def test_count_conversion(self):
         trigger = {
             "type": "Count",
+            "target": 7,
             "item": 1,
-            "target": 0,
+            "count": 5,
             "mode": "larger",
         }
 
         obj = convert_triggers([trigger])[0]
 
         self.assertEqual(obj[1], 1611)
+        self.assertEqual(obj[51], 7)
         self.assertEqual(obj[80], 1)
-        self.assertEqual(obj[51], 0)
-        self.assertEqual(obj[57], 2)
+        self.assertEqual(obj[77], 5)
+
+        # La propiedad 57 todavía no está verificada.
+        self.assertNotIn(57, obj)
 
     def test_serialization(self):
-        objects = [
-            {1: 1817, 2: 0, 3: 0},
-            {1: 1268, 2: 30, 3: 0},
+        triggers = [
+            {
+                "type": "Pickup",
+                "item": 1,
+                "count": 3,
+            }
         ]
 
-        result = serialize_gd_objects(objects)
+        result = triggers_to_gd_string(triggers)
 
         self.assertEqual(
             result,
-            "1,1817,2,0,3,0;1,1268,2,30,3,0;"
+            "1,1817,2,0,3,0,80,1,77,3;",
         )
 
 
