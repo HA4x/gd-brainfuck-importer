@@ -1,0 +1,72 @@
+
+"""Codificación y descodificación del contenido k4 de Geometry Dash."""
+
+from __future__ import annotations
+
+import base64
+import gzip
+from dataclasses import dataclass
+
+
+@dataclass(frozen=True)
+class LevelContent:
+    editor_data: str
+    objects_data: str
+
+    @property
+    def objects(self) -> list[str]:
+        return [
+            obj
+            for obj in self.objects_data.split(";")
+            if obj
+        ]
+
+    def replace_objects(self, objects: list[str]) -> "LevelContent":
+        return LevelContent(
+            editor_data=self.editor_data,
+            objects_data=";".join(objects) + (";" if objects else ""),
+        )
+
+    def serialize(self) -> str:
+        if not self.objects_data:
+            return self.editor_data
+
+        return self.editor_data + ";" + self.objects_data
+
+
+def decode_level_k4(encoded: str) -> LevelContent:
+    """Descodifica el k4 de un nivel de Geometry Dash."""
+
+    data = encoded.encode("ascii")
+    data += b"=" * (-len(data) % 4)
+
+    compressed = base64.urlsafe_b64decode(data)
+    decoded = gzip.decompress(compressed)
+    content = decoded.decode("utf-8")
+
+    # Permitir niveles sin objetos.
+    if ";" not in content:
+        return LevelContent(
+            editor_data=content,
+            objects_data="",
+        )
+
+    editor_data, objects_data = content.split(";", 1)
+
+    return LevelContent(
+        editor_data=editor_data,
+        objects_data=objects_data,
+    )
+
+
+def encode_level_k4(level: LevelContent) -> str:
+    """Codifica el contenido de un nivel en formato k4."""
+
+    raw = level.serialize().encode("utf-8")
+    compressed = gzip.compress(raw, mtime=0)
+
+    return (
+        base64.urlsafe_b64encode(compressed)
+        .decode("ascii")
+        .rstrip("=")
+    )

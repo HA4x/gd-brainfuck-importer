@@ -6,6 +6,7 @@ from collections import Counter
 
 from .gd_objects import serialize_gd_objects
 from .converter import convert_triggers
+from .level_builder import build_level_from_triggers
 
 
 class ImporterApp(tk.Tk):
@@ -61,6 +62,12 @@ class ImporterApp(tk.Tk):
             buttons,
             text="Previsualizar conversión",
             command=self.preview_conversion
+        ).pack(side="left", padx=3)
+
+        ttk.Button(
+            buttons,
+            text="Generar contenido del nivel",
+            command=self.generate_level_file
         ).pack(side="left", padx=3)
 
         self.preview = tk.Text(
@@ -174,6 +181,53 @@ class ImporterApp(tk.Tk):
             messagebox.showerror(
                 "Error de conversión",
                 f"No se pudo convertir el JSON:\n\n{error}"
+            )
+
+    def generate_level_file(self):
+        if self.data is None:
+            messagebox.showinfo(
+                "Generar nivel",
+                "Primero importa un JSON."
+            )
+            return
+
+        try:
+            level_content = build_level_from_triggers(
+                self.data["triggers"]
+            )
+
+            path = filedialog.asksaveasfilename(
+                title="Guardar contenido del nivel",
+                defaultextension=".txt",
+                initialfile="gd-level-objects.txt",
+                filetypes=[("Archivo de texto", "*.txt")]
+            )
+
+            if not path:
+                return
+
+            with open(path, "w", encoding="utf-8") as file:
+                file.write(level_content)
+
+            self.preview.delete("1.0", "end")
+            self.preview.insert("1.0", level_content)
+
+            self.status.set(
+                f"Contenido generado: "
+                f"{len(self.data['triggers'])} objetos."
+            )
+
+            messagebox.showinfo(
+                "Generación completada",
+                f"Se ha guardado el contenido del nivel en:\n{path}\n\n"
+                "Este archivo contiene los objetos serializados. "
+                "Todavía no es un archivo de nivel importable directamente."
+            )
+
+        except Exception as error:
+            messagebox.showerror(
+                "Error al generar",
+                f"No se pudo generar el contenido:\n\n{error}"
             )
 
     def show_info(self):
