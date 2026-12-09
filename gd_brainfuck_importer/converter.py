@@ -8,11 +8,7 @@ TRIGGER_OBJECT_IDS = {
 }
 
 
-def trigger_coordinates(
-    index: int,
-    columns: int = 10,
-    spacing: int = 30,
-) -> tuple[int, int]:
+def trigger_coordinates(index, columns=10, spacing=30):
     if columns <= 0:
         raise ValueError("columns debe ser mayor que cero")
     if spacing <= 0:
@@ -37,18 +33,15 @@ def _base_properties(trigger, x, y):
 
 def convert_pickup(trigger, x, y):
     properties = _base_properties(trigger, x, y)
-
     properties.update({
         80: trigger["item"],
         77: trigger["count"],
     })
-
     return properties
 
 
 def convert_spawn(trigger, x, y):
     properties = _base_properties(trigger, x, y)
-
     properties[51] = trigger["target"]
 
     delay = trigger.get("delay", 0)
@@ -67,9 +60,11 @@ def convert_count(trigger, x, y):
     if "count" in trigger:
         properties[77] = trigger["count"]
 
-    # Multi Activate: propiedad 104.
     if trigger.get("multi", False):
         properties[104] = 1
+
+    if trigger.get("activateGroup", False):
+        properties[56] = 1
 
     return properties
 
@@ -92,12 +87,7 @@ def convert_triggers(triggers, columns=10, spacing=30):
                 f"Tipo de trigger no soportado: {trigger_type}"
             )
 
-        x, y = trigger_coordinates(
-            index,
-            columns=columns,
-            spacing=spacing,
-        )
-
+        x, y = trigger_coordinates(index, columns, spacing)
         objects.append(converter(trigger, x, y))
 
     return objects
@@ -107,10 +97,7 @@ def serialize_objects(objects):
     serialized_items = []
 
     for obj in objects:
-        pairs = [
-            f"{key},{value}"
-            for key, value in obj.items()
-        ]
+        pairs = [f"{key},{value}" for key, value in obj.items()]
         serialized_items.append(",".join(pairs))
 
     return ";".join(serialized_items) + (
@@ -119,10 +106,5 @@ def serialize_objects(objects):
 
 
 def triggers_to_gd_string(triggers, columns=10, spacing=30):
-    objects = convert_triggers(
-        triggers,
-        columns=columns,
-        spacing=spacing,
-    )
-
+    objects = convert_triggers(triggers, columns, spacing)
     return serialize_objects(objects)
