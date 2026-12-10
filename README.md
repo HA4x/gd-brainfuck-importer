@@ -72,6 +72,7 @@ $M replace-original --copy output/nuevo.dat --original CCLocalLevels.dat \
 ```
 
 Selecciones de objetos: `all`, `triggers`, `group:N`, `id:N`, `indices:0,1,2`.
+Los enlaces `108` que coincidan con el destino se renumeran (`--no-remap-links` para no hacerlo).
 Posición: `keep` (igual que en el origen), `offset` (dx, dy), `at` (esquina en x, y), `after` (detrás del último objeto).
 
 ## Qué está verificado y qué no
@@ -86,8 +87,14 @@ Verificado con guardados reales de GD 2.1 (Linux + Bottles) y GD 2.2:
 | Nombres de nivel repetidos y niveles sin `k4` (se identifican por slot) | verificado |
 | `k4`: base64 con `=` + gzip; `datos_editor;obj;obj;` (nivel vacío: `datos_editor;`) | verificado |
 | Claves de objeto `1` (ID), `2` (X), `3` (Y) | verificado |
-| Que GD 2.1 **cargue** un archivo escrito por esta herramienta | **pendiente**: prueba manual en el juego |
-| `57` grupos, `51`/`71` grupo objetivo, `80` item, nombres de triggers | **hipótesis** |
+| Que GD 2.1 **cargue** un archivo escrito por esta herramienta | **verificado en el juego** (inject1, 2 y 3) |
+| Importar objetos conservando claves, valores y orden; otros niveles intactos | **verificado en el juego** (inject3 + «Save and Exit», `reports/fase1-comparacion-inject3.md`) |
+| `108`: GD lo renumera al guardar (identificador por nivel) | observado en el juego; significado exacto en hipótesis |
+| Significado de 6, 4/5, 32, 21/22, 41/43, 57, 20/61, 24/25… | **hipótesis**: prueba preparada (inject4) |
+| `51`/`71` grupo objetivo | **hipótesis** con evidencia estadística fuerte (`reports/fase4-triggers-analisis.md`) |
+| Pulse (1006): 51 es grupo solo con `52=1` (si no, canal de color) | **hipótesis** con evidencia fuerte |
+| Comportamiento de Toggle, Move, Spawn, Pickup, Count | **pendiente**: prueba preparada (inject5) |
+| `80` item, nombres de triggers | **hipótesis** |
 | Claves que genera el conversor gd-brainfuck (Pickup/Spawn/Count) | **hipótesis**: Fase 1 |
 | Guardados de macOS (AES), archivos `.gmd` | no soportados |
 
@@ -98,10 +105,27 @@ Consecuencias:
 - Las dependencias (un trigger que apunta a un grupo) y los conflictos de grupos se **detectan** con las
   claves en hipótesis y se muestran como avisos. El **remapeo de grupos** es opcional y está marcado
   como no verificado.
-- El conversor de gd-brainfuck todavía no asigna grupos (`57`) a los triggers: el programa importado
-  puede no funcionar en el juego hasta completar la Fase 1 (ver `reference/` y `ref_analysis`).
+- El conversor de gd-brainfuck todavía no asigna grupos (`57`) a los triggers ni interpreta todos los
+  campos del JSON de la web: el programa importado **no funcionará** en el juego todavía
+  (`reports/fase5-brainfuck-analisis.md`).
 - Los canales de color de un nivel viven en sus datos de editor y **no** se copian al importar objetos
   en otro nivel.
+
+## Herramientas de investigación (solo lectura o copias)
+
+```bash
+P="python3 -m gd_brainfuck_importer"
+$P.import_check build --input COPIA.dat --target-level "NIVEL VACÍO" --source-level "OTRO" \
+    --output output/x.dat --report output/x.md          # importa objetos reales, uno por propiedad
+$P.import_check compare --expected output/x.dat --evidence output/after.dat \
+    --target-level "NIVEL VACÍO" --report output/c.md    # compara con lo que guardó GD
+$P.property_test build ...                              # significado de claves (inject4)
+$P.trigger_test build ...                               # triggers con efectos visibles (inject5)
+$P.key_survey GUARDADO.dat --report r.md                # inventario de claves
+$P.trigger_survey GUARDADO.dat --report r.md            # referencias de triggers frente al azar
+```
+
+Los informes de cada fase están en `reports/`; el estado global, en `reports/ESTADO.md`.
 
 ## Pruebas
 
@@ -125,4 +149,7 @@ GD_SAVE_PATH=/ruta/a/una/copia/CCLocalLevels.dat python3 -m unittest   # pruebas
 | `workspace` | sesión común a la GUI y la CLI |
 | `app` / `dat_cli` | interfaz gráfica / línea de comandos |
 | `converter`, `gd_objects`, `level_builder`, `json_loader`, `cli` | conversor gd-brainfuck (sin cambios) |
+| `link_ids` | enlaces `108`: renumeración de los que chocan con el destino |
+| `import_check`, `property_test`, `trigger_test` | generación y verificación de pruebas manuales en el juego |
+| `key_survey`, `trigger_survey` | inventarios de claves y referencias en guardados reales |
 | `inspect_save`, `ref_analysis`, `level_injector`, `save_manager` | herramientas anteriores (compatibles) |
