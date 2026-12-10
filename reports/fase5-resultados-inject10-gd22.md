@@ -80,3 +80,24 @@ repita sin 87; `gd22_with_multi_trigger()` añade 87 como hipótesis.
 
 L0 (réplica de N sin 87), L1 (la misma con 87), L2 (bucle de Brainfuck con 87) y el programa
 c = a + b con 87 en todos sus triggers, con las comprobaciones A, B, C, T y el control Z.
+
+## Resultado de inject13
+
+Evidencia: `output/gd22-despues-inject13/` (`CCLocalLevels.dat` = `0d7df63d…`; 97/97 objetos sin
+diferencias). Observado: **B y Z desaparecen; L1 y L2 «no están»** (se apagaron antes de llegar);
+A, C, T y L0 se quedan.
+
+1. **87 verificado jugando:** el mismo bucle se repite con 87 (L1, y la cuenta atrás L2) y sin 87
+   da una sola vuelta (L0). inject9 tenía M y N intercambiados.
+2. **El programa con 87 sigue fallando igual** (solo b = 4): hay un segundo problema.
+   Modelos comparados (scratch `models13.py`): el que predice exactamente a = 2, b = 4, c = 1,
+   tmp = 1 es **«GD solo ejecuta el primer Spawn de cada grupo»**. En el programa, el cuerpo de
+   cada bucle lanza 4 grupos (tres comprobaciones de 8 bits y la vuelta); L2 solo lanzaba uno.
+   Otros dos modelos encajan pero necesitan miles de eventos (bucles sin fin), menos probables.
+
+## Siguiente: inject14
+
+- S1: el programa con 87 y sin comprobaciones de 8 bits (un Spawn por grupo) → S1a, S1c.
+- S2: el programa completo con la vuelta al bucle como primer Spawn de cada grupo → S2a, S2c.
+- S3: el bucle L2 con un segundo Spawn en el cuerpo antes de la vuelta.
+- Z: control.

@@ -74,11 +74,10 @@ KEYS: dict[str, KeyInfo] = {
         KeyInfo("139", "Override del Pickup (fija el item en vez de sumar)", PLAYED,
                 "GD 2.2: casilla «Override» marcada (inject8 Q); jugando, item 5 → Pickup 139=1 Count 2 "
                 "→ item 2, control de suma (7) negativo (inject9 P/R)"),
-        KeyInfo("87", "Multi Trigger (permitir que un trigger lanzado se repita)", HYPOTHESIS,
-                "GD 2.2: inject9 se leyó como «sin 87 se repite, con 87 no», pero inject10–12 (todo "
-                "sin 87, incluida una réplica exacta del bucle de inject9) dan una sola vuelta; es "
-                "probable que en inject9 se intercambiaran M y N al leerlos. Los bucles de los "
-                "niveles del usuario llevan 62,1,87,1. Se aclara en inject13"),
+        KeyInfo("87", "Multi Trigger (permitir que un trigger lanzado se repita)", PLAYED,
+                "GD 2.2 jugando (inject13): el mismo bucle se repite CON 87 en sus triggers (L1, y el "
+                "bucle de cuenta atrás L2) y SIN 87 da una sola vuelta (L0; también inject10–12). "
+                "La lectura de inject9 («sin 87 se repite») tenía M y N intercambiados"),
         KeyInfo("449", "Pickup: sin casilla visible", OBSERVED,
                 "GD 2.2 (inject8 Q): Pickup con 449=1 solo muestra «Spawn Trigger» marcado (por 62); "
                 "aparece en Pickups creados por el usuario; significado sin identificar"),

@@ -221,6 +221,41 @@ class TestTriggerTest(unittest.TestCase):
                 if not {cases[i].name, cases[j].name} & readers:
                     self.assertFalse(per_case[i][1] & per_case[j][1], (cases[i].name, cases[j].name))
 
+    def test_inject14_variants(self):
+        from gd_brainfuck_importer.bf_proposal import Assumptions, simulate_gd
+        cases = trigger_test.CASES_V9
+        self.assertEqual([c.name for c in cases], ["S1", "S2", "S1a", "S1c", "S2a", "S2c", "S3", "Z"])
+        gd22 = Assumptions.gd22_with_multi_trigger()
+        s1, s2 = list(cases[0].objects), list(cases[1].objects)
+        r1, r2 = simulate_gd(s1, gd22), simulate_gd(s2, gd22)
+        self.assertEqual({k: r1.items.get(k, 0) for k in (31, 32, 33, 34)}, {31: 3, 32: 4, 33: 7, 34: 0})
+        self.assertEqual({k: r2.items.get(k, 0) for k in (61, 62, 63, 64)}, {61: 3, 62: 4, 63: 7, 64: 0})
+        # S1: un solo Spawn por grupo; S2: en cada grupo el primer Spawn es el de mayor retardo.
+        parsed = lambda raws: [LevelObject.parse(r, i) for i, r in enumerate(raws)]
+        for raws, single in ((s1, True), (s2, False)):
+            groups = {}
+            for o in parsed(raws):
+                if o.object_id == "1268" and o.get("62") == "1":
+                    groups.setdefault(o.groups[0], []).append(o)
+            for spawns in groups.values():
+                if single:
+                    self.assertEqual(len(spawns), 1)
+                else:
+                    delays = [float(o.get("63") or 0) for o in sorted(spawns, key=lambda o: float(o.x))]
+                    self.assertEqual(delays, sorted(delays, reverse=True))
+        objects = parsed(trigger_test.all_objects(cases))
+        positions = [(o.x, o.y) for o in objects]
+        self.assertEqual(len(positions), len(set(positions)))
+        writers = [cases[0], cases[1], cases[6]]
+        sets = [({g for o in parsed(c.objects) for g in o.groups}, {o.get("80") for o in parsed(c.objects)} - {None})
+                for c in writers]
+        for i in range(3):
+            for j in range(i + 1, 3):
+                self.assertFalse(sets[i][0] & sets[j][0])
+                self.assertFalse(sets[i][1] & sets[j][1])
+        checks = [o for c in cases[2:] if c.name != "S3" for o in parsed(c.objects)]
+        self.assertFalse({g for s in sets for g in s[0]} & {g for o in checks for g in o.groups})
+
     def test_suite_option(self):
         with tempfile.TemporaryDirectory() as tmp:
             tmp = Path(tmp)

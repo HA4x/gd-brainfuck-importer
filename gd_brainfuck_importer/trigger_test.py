@@ -480,6 +480,83 @@ def multi_trigger_cases() -> tuple[TriggerCase, ...]:
     )
 
 
+# --------------------------------------------------------------------------
+# inject14 (GD 2.2): ¿solo se ejecuta un Spawn por grupo?
+# --------------------------------------------------------------------------
+# inject13: con 87, los bucles sueltos se repiten (L1, L2) pero el programa
+# sigue fallando igual (solo b = 4). El cuerpo de cada bucle del programa
+# lanza 4 grupos a la vez (tres comprobaciones de 8 bits y la vuelta al
+# bucle); si GD ejecutara solo el primer Spawn, el modelo predice exactamente
+# lo observado (a = 2, b = 4, c = 1, tmp = 1). Tres variantes con 87:
+#   S1: el programa sin comprobaciones de 8 bits (un Spawn por cuerpo).
+#   S2: el programa completo con la vuelta al bucle como PRIMER Spawn.
+#   S3: el bucle L2 con un segundo Spawn en el cuerpo, antes de la vuelta.
+WRAP_NOTES = ("Wrap 8 bits", "Desbordamiento", "Subdesbordamiento")
+
+
+def strip_wrap(document: dict) -> dict:
+    """Copia del JSON sin las comprobaciones de 8 bits (grupos y los Spawn que las lanzan)."""
+    import copy
+    doc = copy.deepcopy(document)
+    wrap = {g["id"] for g in doc.get("groups", []) if str(g.get("note", "")).startswith(WRAP_NOTES)}
+    doc["groups"] = [g for g in doc.get("groups", []) if g["id"] not in wrap]
+    doc["triggers"] = [t for t in doc["triggers"]
+                       if t["group"] not in wrap and not (t["type"] == "Spawn" and t["target"] in wrap)]
+    return doc
+
+
+def loop_back_first(document: dict) -> dict:
+    """Copia del JSON con los Spawn de cada grupo ordenados por retardo descendente (la vuelta primero)."""
+    import copy
+    doc = copy.deepcopy(document)
+    out, by_group = [], {}
+    for t in doc["triggers"]:
+        by_group.setdefault(t["group"], []).append(t)
+    for group in dict.fromkeys(t["group"] for t in doc["triggers"]):
+        ts = by_group[group]
+        spawns = sorted((t for t in ts if t["type"] == "Spawn"), key=lambda t: -(t.get("delay") or 0))
+        out += [t for t in ts if t["type"] != "Spawn"] + spawns
+    doc["triggers"] = out
+    return doc
+
+
+def one_spawn_cases() -> tuple[TriggerCase, ...]:
+    import json
+    from .bf_proposal import Assumptions, propose
+    document = json.loads(EXAMPLE_JSON.read_text(encoding="utf-8"))
+    gd22 = Assumptions.gd22_with_multi_trigger()
+    s1 = propose(remap_document(strip_wrap(document), 30, 30, 1), gd22, y=315, entry_x=45)
+    s2 = propose(remap_document(loop_back_first(document), 60, 60, 1), gd22, y=375, entry_x=75)
+    for proposal in (s1, s2):
+        if not proposal.ok:
+            raise ValueError(f"la propuesta tiene bloqueos: {proposal.blockers}")
+    item, check, body, done, dummy = 54, 190, 191, 192, 193
+    tail = "62,1,87,1,36,1"
+    s3 = (f"1,1817,2,600,3,15,36,1,80,{item},77,3,139,1",
+          f"1,1268,2,630,3,15,36,1,51,{check}",
+          f"1,1811,2,5700,3,15,57,{check},{tail},80,{item},51,{body},56,1,88,1",
+          f"1,1811,2,5730,3,15,57,{check},{tail},80,{item},51,{done},56,1",
+          f"1,1817,2,5760,3,15,57,{body},{tail},80,{item},77,-1",
+          f"1,1268,2,5790,3,15,57,{body},{tail},51,{dummy},63,0.1",
+          f"1,1268,2,5820,3,15,57,{body},{tail},51,{check},63,0.1",
+          f"1,1811,2,5850,3,15,57,{dummy},{tail},80,{item},77,255,51,{dummy + 1},56,1,88,1",
+          f"1,1049,2,6320,3,15,57,{done},62,1,36,1,51,194",
+          _block_v2(3900, 194), _label_v2(3900, "S3"))
+    return (
+        TriggerCase("S1", "programa c = a + b con 87 y SIN comprobaciones de 8 bits "
+                          "(items 31–34, grupos 31–51)", tuple(s1.objects), "Nada visible."),
+        TriggerCase("S2", "programa completo con 87 y la vuelta al bucle como primer Spawn "
+                          "(items 61–64, grupos 61–81)", tuple(s2.objects), "Nada visible."),
+        _check_case("S1a", 2400, 31, 3, None, 1, "S1: a = 3", "desaparece si un Spawn por grupo es el problema"),
+        _check_case("S1c", 2700, 33, 7, None, 2, "S1: c = 7", "ídem"),
+        _check_case("S2a", 3000, 61, 3, None, 3, "S2: a = 3", "desaparece si solo cuenta el primer Spawn"),
+        _check_case("S2c", 3300, 63, 7, None, 4, "S2: c = 7", "ídem"),
+        TriggerCase("S3", "bucle L2 (cuenta atrás con 87) con otro Spawn en el cuerpo ANTES de la vuelta",
+                    s3, "¿S3 desaparece? Si se queda, un segundo Spawn en el grupo impide la vuelta."),
+        _check_case("Z", 4200, 20, 0, None, 9, "control: item 20 (nadie lo usa) = 0", "desaparece"),
+    )
+
+
 SUITES = {"inject5": CASES, "inject6": CASES_V2, "inject8": CASES_V3, "inject9": CASES_V4,
           "inject12": CASES_V7}
 try:
@@ -489,8 +566,10 @@ try:
     SUITES["inject11"] = CASES_V6
     CASES_V8 = multi_trigger_cases()
     SUITES["inject13"] = CASES_V8
+    CASES_V9 = one_spawn_cases()
+    SUITES["inject14"] = CASES_V9
 except (OSError, ValueError):  # sin el ejemplo de la web no hay baterías inject10/11
-    CASES_V5 = CASES_V6 = CASES_V8 = ()
+    CASES_V5 = CASES_V6 = CASES_V8 = CASES_V9 = ()
 
 
 def all_objects(cases: tuple[TriggerCase, ...] = CASES) -> list[str]:
