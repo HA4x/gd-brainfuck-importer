@@ -247,4 +247,9 @@ multiplicación (249, 4, 20) y el if/else (y = 0) fallarían.
 
 Copiado a los dos `CCLocalLevels*.dat` con GD cerrado; antes, el guardado =
 `output/gd22-despues-inject18/` (`2148e22b…` / `941123fb…`). `CCGameManager*.dat` sin tocar.
-Observado (mensajes del usuario): pendiente.
+Observado (mensaje del usuario): **«Todo OK, CORRECTO»** (los 8 contadores con los valores esperados:
+M0 0, M1 0, M2 12, W0 255, W1 4, X 1, Y 7, K 5).
+
+**Verificado jugando: bucles anidados, desbordamiento de 8 bits en los dos sentidos e if/else
+compilado desde pseudocódigo, los tres exportados de la web e importados con la app, en el
+mismo nivel y sin interferir.**
