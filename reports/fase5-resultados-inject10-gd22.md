@@ -159,3 +159,6 @@ Observado (en curso, mensajes del usuario):
 
 - «v6 v7 ya están desaparecidos directamente» → V6 y V7 llegan a 0 antes de que pase el jugador.
 - «Z desaparece cuando me acerco» → control correcto.
+- Contadores (mensaje del usuario): **K = 5** (el contador 1615 con 80 = item funciona: verificado
+  jugando). **Sa = 1, Sb = 4, Sc = «200 y pico y sube», St = 2; Pa = 1, Pb = 4, Pc = «100 y pico
+  subiendo más lento que Sc», Pt = 2; V6 = 0, V7 = 0.**
