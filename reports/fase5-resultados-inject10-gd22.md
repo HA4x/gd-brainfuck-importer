@@ -202,3 +202,15 @@ Hc «de 200 a 300 subiendo», Ht 3; K 5.**
   la del antiguo (3, 4, 7, 0): **verificado jugando que el Activate Group del Instant Count
   ejecuta el grupo en el acto**, antes del siguiente trigger del grupo (en orden de X).
 - Siguiente: llevar `defer_exits` al conversor y el modelo nuevo al simulador.
+
+## inject18: de principio a fin con la app (preparado, no instalado)
+
+La app y `dat_cli import-bf` usan ya el conversor verificado (`38c715b`). Archivo:
+`output/CCLocalLevels_22_inject18.dat` (`941123fb…`): contadores a, b, c, t (items 1–4) y K
+(control, item 21 = 5) puestos con `trigger_test --suite inject18` en el nivel vacío
+(`…-paso1-contadores.dat`, `47a8ef53…`), y **encima el ejemplo de la web importado con
+`dat_cli import-bf`** (55 objetos: Spawn de entrada + 51 triggers + 3 salidas diferidas).
+Solo cambia k_0. Simulación con el modelo verificado: a 3, b 4, c 7, t 0, termina.
+Esperado jugando: a 3, b 4, c 7, t 0, K 5.
+(`output/CCLocalLevels_22_inject18-paso1-app.dat` es un primer intento descartado: el orden
+inverso no se puede, `trigger_test` exige un nivel vacío.)
