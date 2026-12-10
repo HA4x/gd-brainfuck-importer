@@ -48,7 +48,11 @@ def decode_k4_text(encoded: str) -> str:
 def decode_level_k4(encoded: str) -> LevelContent:
     """Descodifica el k4 de un nivel de Geometry Dash."""
 
-    content = decode_k4_text(encoded)
+    return parse_level_text(decode_k4_text(encoded))
+
+
+def parse_level_text(content: str) -> LevelContent:
+    """Separa el texto descodificado en datos del editor y objetos."""
 
     # Permitir niveles sin objetos.
     if ";" not in content:
