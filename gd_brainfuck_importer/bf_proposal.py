@@ -105,6 +105,22 @@ class Assumptions:
     instant_count_modes: dict[str, str | None] | None = None   # modo → valor de 88 (None = sin clave)
     activate_spawns: bool = False
     mode_key: str = "88"
+    repeats_without_multi: bool = False     # los triggers lanzados se repiten sin 87
+    override_key: str | None = None         # casilla Override del Pickup
+    max_group: int = MAX_GROUP_21
+
+    @classmethod
+    def verified_gd22(cls) -> "Assumptions":
+        """Hechos verificados JUGANDO en GD 2.2 (inject7–9, reports/fase4-resultados-inject*-gd22.md).
+
+        88: sin 88 = igual, 1 = mayor, 2 = menor (inject8); 56=1 del Instant Count ejecuta los
+        triggers Spawn Triggered del grupo (inject8 J); un bucle Spawn/Instant Count se repite
+        sin 87 y con 87 no (inject9 N/M); 139 = Override fija el valor (inject9 P/R).
+        """
+        return cls(multi_trigger_key=None,
+                   instant_count_modes={"equals": None, "larger": "1", "smaller": "2"},
+                   activate_spawns=True, repeats_without_multi=True, override_key="139",
+                   max_group=9999)
 
     @classmethod
     def unverified_for_simulation(cls) -> "Assumptions":
@@ -165,7 +181,7 @@ def propose(document: dict[str, Any], assumptions: Assumptions = Assumptions(),
             start_x: float = 105.0, y: float = 315.0, step: float = 30.0,
             entry_x: float = 45.0) -> Proposal:
     """Objetos GD propuestos. Con bloqueos no devuelve objetos (nunca algo a medias)."""
-    errors = validate_document(document)
+    errors = validate_document(document, assumptions.max_group)
     if errors:
         return Proposal([], [Blocker(None, e) for e in errors])
     triggers = document["triggers"]
@@ -176,7 +192,7 @@ def propose(document: dict[str, Any], assumptions: Assumptions = Assumptions(),
     relaunched_groups = has_counts or any(
         sum(1 for u in triggers if u["type"] == "Spawn" and u["target"] == t["target"]) > 1
         for t in triggers if t["type"] == "Spawn")
-    if relaunched_groups and assumptions.multi_trigger_key is None:
+    if relaunched_groups and assumptions.multi_trigger_key is None and not assumptions.repeats_without_multi:
         blockers.append(Blocker(None, "hay grupos que se lanzan varias veces (bucles): hace falta "
                                       "Multi Trigger (87, sin verificar: BF KEYS REF caso E2)"))
     if has_counts:
@@ -198,14 +214,17 @@ def propose(document: dict[str, Any], assumptions: Assumptions = Assumptions(),
         x = format_number(start_x + index * step)
         head = [1, None, 2, x, 3, format_number(y), 57, t["group"], *common_tail, 36, 1]
         if t["type"] == "Pickup":
-            if t.get("override") and t["id"] not in safe_overrides:
+            use_override = bool(t.get("override")) and assumptions.override_key is not None
+            if t.get("override") and not use_override and t["id"] not in safe_overrides:
                 blockers.append(Blocker(t["id"], "Pickup con override: el Pickup de 2.1 no tiene esa "
                                                  "opción (captura de inject5) y no es una asignación inicial"))
                 continue
-            if t.get("override"):
+            if t.get("override") and not use_override:
                 notes.append(f"trigger {t['id']}: override inicial traducido como suma (items empiezan en 0)")
             head[1] = PICKUP
             body = [80, t["item"]] + ([77, t["count"]] if t["count"] else [])
+            if use_override:
+                body += [int(assumptions.override_key), 1]
         elif t["type"] == "Spawn":
             head[1] = SPAWN
             delay = t.get("delay", 0) or 0
@@ -294,13 +313,17 @@ def simulate_gd(raw_objects: Sequence[str], assumptions: Assumptions, limit: int
         time, _, group = queue.pop()
         events += 1
         for obj in by_group.get(group, []):
-            if obj.index in fired and not (multi and obj.get(multi) == "1"):
-                continue  # sin Multi Trigger: solo una vez (hipótesis)
+            if (obj.index in fired and not assumptions.repeats_without_multi
+                    and not (multi and obj.get(multi) == "1")):
+                continue  # sin Multi Trigger: solo una vez (modelo de 2.1, hipótesis)
             fired.add(obj.index)
             item = int(obj.get("80") or 0)
             amount = float(obj.get("77") or 0)
             if obj.object_id == PICKUP:
-                items[item] = items.get(item, 0) + int(amount)
+                if assumptions.override_key and obj.get(assumptions.override_key) == "1":
+                    items[item] = int(amount)
+                else:
+                    items[item] = items.get(item, 0) + int(amount)
             elif obj.object_id == SPAWN:
                 queue.push(time + float(obj.get("63") or 0), int(obj.get("51")))
             elif obj.object_id == INSTANT_COUNT:

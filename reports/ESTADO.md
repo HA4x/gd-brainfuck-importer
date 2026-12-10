@@ -16,9 +16,16 @@
 > ejecuta los triggers Spawn Triggered del grupo objetivo (6/6 casos). En el editor: 139 = Override
 > del Pickup; 449 sin casilla visible. Pendiente: Multi Trigger (87) y Override al jugar.
 >
-> **Guardado activo (2026-12-10):** restaurado: los dos `CCLocalLevels*.dat` = `bce54a33…`
-> (copia `output/gd22-antes-inject8b/`, INJECT7 vacío). Estado previo en
-> `output/gd22-antes-restaurar-inject8/`. `CCGameManager*.dat` nunca se tocan.
+> **inject9 (GD 2.2, `reports/fase4-resultados-inject9-gd22.md`):** Override (139) fija el valor
+> (verificado jugando). Un bucle Spawn + Instant Count se repite SIN 87; con 87 no se repite: el
+> conversor no escribe 87. **Todas las piezas de la propuesta del conversor están verificadas
+> jugando en 2.2**: `Assumptions.verified_gd22()` en `bf_proposal.py` (sin bloqueos para el
+> ejemplo de la web; en simulación, mismo resultado que la web). Siguiente: un programa Brainfuck
+> real en el juego.
+>
+> **Guardado activo:** inject9 tal como lo dejó GD (`bacb1831…`; secundario `5c7634e8…`).
+> Restaurar desde `output/gd22-antes-inject9/` (`bce54a33…`) con autorización.
+> `CCGameManager*.dat` nunca se tocan.
 
 ## Verificado en el juego (GD 2.1, Linux + Bottles)
 

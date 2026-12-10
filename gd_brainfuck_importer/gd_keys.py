@@ -71,9 +71,12 @@ KEYS: dict[str, KeyInfo] = {
         KeyInfo("88", "modo de comparación del Instant Count (1811)", PLAYED,
                 "GD 2.2 jugando (inject8, con controles): sin 88 = igual, 88=1 = mayor que, 88=2 = menor "
                 "que; en el editor sin comprobar"),
-        KeyInfo("139", "Override del Pickup (fija el item en vez de sumar)", EDITOR,
-                "GD 2.2 (inject8 Q): Pickup con 139=1 muestra «Override» marcado; comportamiento al "
-                "jugar sin verificar"),
+        KeyInfo("139", "Override del Pickup (fija el item en vez de sumar)", PLAYED,
+                "GD 2.2: casilla «Override» marcada (inject8 Q); jugando, item 5 → Pickup 139=1 Count 2 "
+                "→ item 2, control de suma (7) negativo (inject9 P/R)"),
+        KeyInfo("87", "¿Multi Trigger? (significado sin identificar en 2.2)", OBSERVED,
+                "GD 2.2 jugando (inject9): el mismo bucle Spawn/Instant Count se repite SIN 87 (N) y "
+                "con 87 en todos sus triggers no llega a repetirse (M); el conversor no la escribe"),
         KeyInfo("449", "Pickup: sin casilla visible", OBSERVED,
                 "GD 2.2 (inject8 Q): Pickup con 449=1 solo muestra «Spawn Trigger» marcado (por 62); "
                 "aparece en Pickups creados por el usuario; significado sin identificar"),

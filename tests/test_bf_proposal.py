@@ -125,6 +125,45 @@ class TestSimulation(unittest.TestCase):
         self.assertFalse(same_result(simulate_web(EXAMPLE), gd, cells))
 
 
+class TestVerifiedGD22(unittest.TestCase):
+    """Con lo verificado jugando en GD 2.2 (inject7–9) la propuesta ya no tiene bloqueos."""
+
+    GD22 = Assumptions.verified_gd22()
+
+    def test_example_converts_with_verified_keys_only(self):
+        proposal = propose(EXAMPLE, self.GD22)
+        self.assertTrue(proposal.ok, proposal.blockers)
+        objects = [LevelObject.parse(r, i) for i, r in enumerate(proposal.objects)]
+        for obj in objects:
+            # Sin 87: en 2.2 un bucle con 87 no se repitió (inject9 M) y sin 87 sí (N).
+            self.assertTrue(set(obj.keys()) <= (ALLOWED_KEYS - {"87"}) | {"139"}, obj.serialize())
+        overrides = [o for o in objects if o.get("139") == "1"]
+        self.assertEqual(len(overrides), sum(1 for t in EXAMPLE["triggers"] if t.get("override")))
+        self.assertTrue(all(o.object_id == "1817" for o in overrides))
+        self.assertFalse(any("override inicial" in n for n in proposal.notes))
+
+    def test_example_result_matches_web_simulator(self):
+        cells = [i["item"] for i in EXAMPLE["items"]]
+        gd = simulate_gd(propose(EXAMPLE, self.GD22).objects, self.GD22)
+        self.assertTrue(same_result(simulate_web(EXAMPLE), gd, cells))
+
+    def test_override_outside_entry_group_is_supported(self):
+        doc = copy.deepcopy(EXAMPLE)
+        pickup = next(t for t in doc["triggers"] if t["type"] == "Pickup" and t["group"] != doc["entryGroup"])
+        pickup["override"] = True
+        proposal = propose(doc, self.GD22)
+        self.assertTrue(proposal.ok, proposal.blockers)
+        cells = [i["item"] for i in doc["items"]]
+        self.assertTrue(same_result(simulate_web(doc), simulate_gd(proposal.objects, self.GD22), cells))
+
+    def test_groups_up_to_9999(self):
+        doc = copy.deepcopy(PLUS)
+        doc["entryGroup"] = 1500
+        doc["triggers"][0]["group"] = 1500
+        self.assertFalse(propose(doc).ok)          # límite de 2.1
+        self.assertTrue(propose(doc, self.GD22).ok)
+
+
 class TestCurrentConverterContract(unittest.TestCase):
     """Fallos conocidos de converter.py (reports/fase5-propuesta-conversor.md).
 
