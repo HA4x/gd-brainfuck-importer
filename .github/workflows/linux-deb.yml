@@ -1,0 +1,86 @@
+# Construye el .deb de una versión publicada, lo prueba instalado y lo sube a su release.
+# Se lanza a mano: Actions → «Paquete .deb para Linux» → Run workflow → etiqueta (p. ej. v0.2.0).
+name: Paquete .deb para Linux
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Etiqueta de la release (p. ej. v0.2.0)"
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  deb:
+    # 22.04: Python 3.10, como Linux Mint 21 (la versión mínima que admite el paquete).
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Código de la versión
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag }}
+          path: src
+
+      - name: Script de empaquetado (rama principal)
+        uses: actions/checkout@v4
+        with:
+          path: tools
+
+      - name: Dependencias
+        run: sudo apt-get update && sudo apt-get install -y python3-tk xvfb
+
+      - name: Tests (Python del sistema)
+        working-directory: src
+        run: |
+          python3 --version
+          python3 -m unittest discover -s tests -t .
+
+      - name: Construir el .deb
+        run: bash tools/packaging/build_deb.sh src dist
+
+      - name: Instalar y probar
+        run: |
+          set -eux
+          DEB=$(ls dist/*.deb)
+          dpkg-deb --info "$DEB"
+          dpkg-deb --contents "$DEB"
+          sudo apt-get install -y "./$DEB"
+          cd /tmp
+          gd-brainfuck-dat --help
+          gd-brainfuck-importer --help
+          # El ejemplo de la web, importado con el conversor del paquete en un guardado sintético.
+          python3 - "$GITHUB_WORKSPACE/src/examples/gd-brainfuck-triggers.json" <<'EOF'
+          import json, sys
+          from gd_brainfuck_importer import __file__ as where
+          assert where.startswith("/usr/lib/python3/dist-packages/"), where
+          from gd_brainfuck_importer.workspace import brainfuck_conversion, load_brainfuck_document
+          from gd_brainfuck_importer.bf_proposal import Assumptions, simulate_gd
+          doc = load_brainfuck_document(sys.argv[1])
+          conv = brainfuck_conversion(doc)
+          result = simulate_gd([o.serialize() for o in conv.objects], Assumptions.verified_gd22_loops())
+          values = [result.items.get(i, 0) for i in (1, 2, 3, 4)]
+          print("objetos", len(conv.objects), "valores", values)
+          assert values == [3, 4, 7, 0] and result.finished
+          EOF
+          # La interfaz arranca y convierte el ejemplo (sin pantalla).
+          xvfb-run -a python3 - "$GITHUB_WORKSPACE/src/examples/gd-brainfuck-triggers.json" <<'EOF'
+          import sys
+          import gd_brainfuck_importer.app as a
+          app = a.ImporterApp()
+          tab = [t for t in app.notebook.winfo_children() if t.__class__.__name__ == "BrainfuckTab"][0]
+          tab.load_data(open(sys.argv[1], encoding="utf-8").read())
+          tab.preview_conversion()
+          print(app.status.get(), "|", tab.counts.get())
+          assert tab.counts.get().startswith("61 objetos"), tab.counts.get()
+          app.destroy()
+          EOF
+          test -f /usr/share/applications/gd-brainfuck-importer.desktop
+          sudo apt-get remove -y gd-brainfuck-importer
+          test ! -e /usr/lib/python3/dist-packages/gd_brainfuck_importer
+
+      - name: Subir a la release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "${{ inputs.tag }}" dist/*.deb --clobber --repo "${{ github.repository }}"
