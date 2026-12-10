@@ -57,6 +57,38 @@ class TestTriggerTest(unittest.TestCase):
             for ref in references_of(obj)[0]:
                 self.assertIn(ref.group, members)
 
+    def test_inject8_is_consistent(self):
+        objects = [LevelObject.parse(r, i) for i, r in enumerate(trigger_test.all_objects(trigger_test.CASES_V3))]
+        positions = [(o.x, o.y) for o in objects]
+        self.assertEqual(len(positions), len(set(positions)))
+        members = groups_defined(objects)
+        counts = [o for o in objects if o.object_id == "1811"]
+        self.assertEqual(len(counts), 6)
+        for ic in counts:
+            # Se activa al pasar, activa (56) un grupo que solo tiene un Toggle Spawn Triggered.
+            self.assertIsNone(ic.get("62"))
+            self.assertEqual(ic.get("56"), "1")
+            group = int(ic.get("51"))
+            owners = [o for o in objects if group in o.groups]
+            self.assertEqual(len(owners), 1)
+            toggle = owners[0]
+            self.assertEqual((toggle.object_id, toggle.get("62")), ("1049", "1"))
+            self.assertGreater(float(toggle.x), 4000)
+            self.assertIn(int(toggle.get("51")), members)
+            # El bloque del caso está 150 unidades después de su Instant Count.
+            block = [o for o in objects if o.object_id == "1" and int(toggle.get("51")) in o.groups][0]
+            self.assertEqual(float(block.x) - float(ic.x), 150)
+        # El item 11 se prepara antes del primer Instant Count; los modos cubren sin 88, 1 y 2 en los dos items.
+        setup = LevelObject.parse(trigger_test.V3_SETUP_PICKUP)
+        self.assertLess(float(setup.x), min(float(ic.x) for ic in counts))
+        self.assertEqual(sorted((ic.get("80"), ic.get("88") or "-") for ic in counts),
+                         [("11", "-"), ("11", "1"), ("11", "2"), ("12", "-"), ("12", "1"), ("12", "2")])
+        # Los Pickup de comprobación en el editor no se ejecutan: grupo 99 Spawn Triggered y nadie lo lanza.
+        editor_only = [o for o in objects if o.object_id == "1817" and 99 in o.groups]
+        self.assertEqual(len(editor_only), 2)
+        self.assertTrue(all(o.get("62") == "1" for o in editor_only))
+        self.assertFalse(any(o.get("51") == "99" for o in objects))
+
     def test_suite_option(self):
         with tempfile.TemporaryDirectory() as tmp:
             tmp = Path(tmp)

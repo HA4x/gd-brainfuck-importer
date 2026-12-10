@@ -143,7 +143,67 @@ CASES_V2: tuple[TriggerCase, ...] = (
     ),
 )
 
-SUITES = {"inject5": CASES, "inject6": CASES_V2}
+# --------------------------------------------------------------------------
+# inject8 (GD 2.2): modos del Instant Count (88), Activate Group (56) y
+# opciones del Pickup (449, 139)
+# --------------------------------------------------------------------------
+# Hipótesis por comprobar (inventario del guardado 2.2 del usuario: 458
+# Instant Count con 88 = 1, 2 o sin 88): sin 88 = igual, 1 y 2 = mayor/menor
+# en algún orden. El item 11 vale 2 (Pickup al principio) y el item 12 vale 0
+# (nadie lo toca). Cada Instant Count se activa al pasar el jugador y, si su
+# comparación es cierta, «activa» (56=1) un grupo que solo contiene un Toggle
+# «Spawn Triggered» situado al final del nivel; ese Toggle apaga el bloque del
+# caso. Como en inject7 (caso C), el Toggle está lejos: si el bloque
+# desaparece al pasar por su Instant Count, Activate Group ejecutó el Toggle.
+V3_SETUP_PICKUP = "1,1817,2,300,3,15,36,1,80,11,77,2"
+
+
+def _instant_count(x: float, item: int, value: int, target: int, mode: int | None) -> str:
+    text = f"1,1811,2,{x:g},3,15,36,1,80,{item}"
+    if value:
+        text += f",77,{value}"
+    text += f",51,{target},56,1"
+    return text + (f",88,{mode}" if mode is not None else "")
+
+
+def _v3_case(letter: str, x: float, item: int, value: int, mode: int | None, n: int) -> TriggerCase:
+    spawned, block_group = 30 + n, 40 + n
+    mode_text = "sin 88" if mode is None else f"88={mode}"
+    item_value = {11: 2, 12: 0}[item]
+    return TriggerCase(
+        letter,
+        f"Instant Count (1811) item {item} (= {item_value}) comparado con {value}, {mode_text} "
+        f"→ activa grupo {spawned} (Toggle «Spawn Triggered» al final) → bloque {letter}",
+        (_instant_count(x, item, value, spawned, mode),
+         f"1,1049,2,{4500 + 30 * n:g},3,15,57,{spawned},62,1,36,1,51,{block_group}",
+         _block_v2(x + 150, block_group), _label_v2(x + 150, letter)),
+        f"Al pasar por x ≈ {x:g}: ¿{letter} desaparece (justo antes de llegar a él) o se queda?",
+    )
+
+
+CASES_V3: tuple[TriggerCase, ...] = (
+    TriggerCase(
+        "P", "preparación: Pickup item 11 += 2 (al pasar, x=300); el item 12 no lo toca nadie",
+        (V3_SETUP_PICKUP,),
+        "Nada visible: deja el item 11 en 2 antes del primer caso.",
+    ),
+    _v3_case("G", 600, 11, 1, None, 1),
+    _v3_case("H", 1050, 11, 1, 1, 2),
+    _v3_case("I", 1500, 11, 1, 2, 3),
+    _v3_case("J", 1950, 12, 0, None, 4),
+    _v3_case("K", 2400, 12, 1, 1, 5),
+    _v3_case("L", 2850, 12, 1, 2, 6),
+    TriggerCase(
+        "Q", "editor (no se ejecutan: Spawn Triggered en el grupo 99, que nadie lanza): "
+             "Pickup con 449=1 (x=3300) y Pickup con 139=1 (x=3360)",
+        ("1,1817,2,3300,3,15,57,99,62,1,36,1,80,30,77,1,449,1",
+         "1,1817,2,3360,3,15,57,99,62,1,36,1,80,31,77,1,139,1"),
+        "En el editor, Edit Object de cada uno: ¿qué casillas aparecen marcadas "
+        "(Multiply, Divide, Override…)?",
+    ),
+)
+
+SUITES = {"inject5": CASES, "inject6": CASES_V2, "inject8": CASES_V3}
 
 
 def all_objects(cases: tuple[TriggerCase, ...] = CASES) -> list[str]:
