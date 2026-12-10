@@ -322,6 +322,47 @@ class TestTriggerTest(unittest.TestCase):
                 self.assertFalse(sets[i][0] & sets[j][0], (writers[i].name, writers[j].name))
                 self.assertFalse(sets[i][1] & sets[j][1], (writers[i].name, writers[j].name))
 
+    def test_defer_exits_puts_exit_first_and_through_a_delayed_spawn(self):
+        import json
+        document = json.loads(trigger_test.EXAMPLE_JSON.read_text(encoding="utf-8"))
+        fixed = trigger_test.defer_exits(document)
+        groups = {g["id"] for g in fixed["groups"]}
+        loops = 0
+        for group in dict.fromkeys(t["group"] for t in fixed["triggers"]):
+            counts = [t for t in fixed["triggers"] if t["group"] == group and t["type"] == "Count"]
+            bodies = [t for t in counts if t["mode"] == "larger" and t["target"] == 0]
+            exits = [t for t in counts if t["mode"] == "equals" and t["target"] == 0 and t.get("spawn") is not None]
+            if bodies and exits:
+                loops += 1
+                self.assertLess(counts.index(exits[0]), counts.index(bodies[0]))
+                spawns = [t for t in fixed["triggers"] if t["group"] == exits[0]["spawn"]]
+                self.assertEqual([(t["type"], t["delay"]) for t in spawns], [("Spawn", 0.02)])
+                self.assertIn(exits[0]["spawn"], groups)
+        self.assertEqual(loops, 3)  # el 4.º bucle es el final: su «= 0» no lanza nada
+        self.assertEqual(len(fixed["triggers"]), len(document["triggers"]) + 3)
+        reordered = trigger_test.defer_exits(document, reorder_only=True)
+        self.assertEqual(len(reordered["triggers"]), len(document["triggers"]))
+
+    def test_inject17_fix_cases(self):
+        from gd_brainfuck_importer.bf_proposal import Assumptions, simulate_gd
+        cases = trigger_test.CASES_V12
+        self.assertEqual([c.name for c in cases], ["F", "G", "H", "K", "CNT"])
+        parsed = lambda raws: [LevelObject.parse(r, i) for i, r in enumerate(raws)]
+        everything = trigger_test.all_objects(cases)
+        result = simulate_gd(everything, Assumptions.gd22_with_multi_trigger())
+        for base in (31, 61, 81):
+            self.assertEqual([result.items.get(base + i, 0) for i in range(4)], [3, 4, 7, 0], base)
+        counters = [o for o in parsed(cases[4].objects) if o.object_id == "1615"]
+        self.assertEqual([int(o.get("80")) for o in counters], [31, 32, 33, 34, 61, 62, 63, 64, 81, 82, 83, 84, 21])
+        positions = [(o.x, o.y) for o in parsed(everything) if o.object_id != "914"]
+        self.assertEqual(len(positions), len(set(positions)))
+        sets = [({g for o in parsed(c.objects) for g in o.groups}, {o.get("80") for o in parsed(c.objects)} - {None})
+                for c in cases[:3]]
+        for i in range(3):
+            for j in range(i + 1, 3):
+                self.assertFalse(sets[i][0] & sets[j][0])
+                self.assertFalse(sets[i][1] & sets[j][1])
+
     def test_suite_option(self):
         with tempfile.TemporaryDirectory() as tmp:
             tmp = Path(tmp)

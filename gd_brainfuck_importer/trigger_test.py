@@ -672,6 +672,81 @@ def counter_cases() -> tuple[TriggerCase, ...]:
     )
 
 
+# --------------------------------------------------------------------------
+# inject17 (GD 2.2): corrección «salida primero y diferida»
+# --------------------------------------------------------------------------
+# inject16 (a = 1, b = 4, tmp = 2, c sube ~1 por vuelta) lo reproduce exactamente
+# un modelo: el Activate Group del Instant Count ejecuta el grupo EN EL ACTO
+# (antes del siguiente trigger del grupo) y un Spawn con retardo pendiente que
+# se reactiva reinicia la espera. En la última vuelta el cuerpo pone a = 0 y el
+# «a = 0 → salir» que va detrás sale con el bucle aún vivo.
+# Corrección: en cada comprobación de bucle, «= 0 → salir» va PRIMERO y su
+# salida pasa por un Spawn con retardo (grupo trampolín), así las dos
+# comprobaciones ven el mismo valor. reorder_only: solo el orden (el modelo
+# predice que no basta en este programa).
+def defer_exits(document: dict, delay: float = 0.02, reorder_only: bool = False) -> dict:
+    import copy
+    doc = copy.deepcopy(document)
+    triggers = doc["triggers"]
+    next_group = max(g["id"] for g in doc.get("groups", [])) + 1
+    next_id = max(t["id"] for t in triggers) + 1
+    extra: list[dict] = []
+    by_group: dict[int, list[dict]] = {}
+    for t in triggers:
+        by_group.setdefault(t["group"], []).append(t)
+    result = []
+    for group in dict.fromkeys(t["group"] for t in triggers):
+        ts = by_group[group]
+        counts = [t for t in ts if t["type"] == "Count"]
+        bodies = [t for t in counts if t["mode"] == "larger" and t["target"] == 0]
+        exits = [t for t in counts if t["mode"] == "equals" and t["target"] == 0
+                 and any(b["item"] == t["item"] for b in bodies) and t.get("spawn") is not None]
+        rest = [t for t in ts if t not in exits]
+        if exits and not reorder_only:
+            for e in exits:
+                trampoline = next_group
+                next_group += 1
+                doc.setdefault("groups", []).append({"id": trampoline, "note": f"Salida diferida de {e['note']}"})
+                extra.append({"type": "Spawn", "group": trampoline, "target": e["spawn"], "delay": delay,
+                              "note": "Salida diferida", "id": next_id})
+                next_id += 1
+                e["spawn"] = trampoline
+        result += exits + rest
+    doc["triggers"] = result + extra
+    return doc
+
+
+def fix_cases() -> tuple[TriggerCase, ...]:
+    import json
+    from .bf_proposal import Assumptions, propose
+    document = json.loads(EXAMPLE_JSON.read_text(encoding="utf-8"))
+    gd22 = Assumptions.gd22_with_multi_trigger()
+    f = propose(remap_document(defer_exits(strip_wrap(document)), 30, 30, 1), gd22, y=315, entry_x=45)
+    g = propose(remap_document(defer_exits(document), 60, 60, 1), gd22, y=375, entry_x=75)
+    h = propose(remap_document(defer_exits(strip_wrap(document), reorder_only=True), 80, 140, 1), gd22,
+                y=435, entry_x=105)
+    for proposal in (f, g, h):
+        if not proposal.ok:
+            raise ValueError(f"la propuesta tiene bloqueos: {proposal.blockers}")
+    names = ("a", "b", "c", "t")
+    labels = ([(31 + i, "F" + names[i]) for i in range(4)] + [(61 + i, "G" + names[i]) for i in range(4)]
+              + [(81 + i, "H" + names[i]) for i in range(4)] + [(21, "K")])
+    counters = tuple(o for i, (item, label) in enumerate(labels) for o in _counter(2400 + 150 * i, item, label))
+    return (
+        TriggerCase("F", "programa sin comprobaciones de 8 bits + salida primero y diferida "
+                         "(items 31–34)", tuple(f.objects), "Nada visible."),
+        TriggerCase("G", "programa COMPLETO (con 8 bits) + salida primero y diferida (items 61–64)",
+                    tuple(g.objects), "Nada visible."),
+        TriggerCase("H", "programa sin 8 bits, solo salida primero, sin diferir (items 81–84)",
+                    tuple(h.objects), "Nada visible."),
+        TriggerCase("K", "control del contador: Pickup item 21 = 5 (Override) al pasar por x = 2100",
+                    ("1,1817,2,2100,3,15,36,1,80,21,77,5,139,1",), "El contador K debe mostrar 5."),
+        TriggerCase("CNT", "contadores de x = 2400 a 4200: Fa Fb Fc Ft Ga Gb Gc Gt Ha Hb Hc Ht K",
+                    counters, "Anota cada número y si cambia. Esperado si la corrección funciona: "
+                    "F y G = 3, 4, 7, 0; K = 5."),
+    )
+
+
 SUITES = {"inject5": CASES, "inject6": CASES_V2, "inject8": CASES_V3, "inject9": CASES_V4,
           "inject12": CASES_V7}
 try:
@@ -687,8 +762,10 @@ try:
     SUITES["inject15"] = CASES_V10
     CASES_V11 = counter_cases()
     SUITES["inject16"] = CASES_V11
+    CASES_V12 = fix_cases()
+    SUITES["inject17"] = CASES_V12
 except (OSError, ValueError):  # sin el ejemplo de la web no hay baterías inject10/11
-    CASES_V5 = CASES_V6 = CASES_V8 = CASES_V9 = CASES_V10 = CASES_V11 = ()
+    CASES_V5 = CASES_V6 = CASES_V8 = CASES_V9 = CASES_V10 = CASES_V11 = CASES_V12 = ()
 
 
 def all_objects(cases: tuple[TriggerCase, ...] = CASES) -> list[str]:

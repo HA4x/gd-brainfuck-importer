@@ -162,3 +162,27 @@ Observado (en curso, mensajes del usuario):
 - Contadores (mensaje del usuario): **K = 5** (el contador 1615 con 80 = item funciona: verificado
   jugando). **Sa = 1, Sb = 4, Sc = «200 y pico y sube», St = 2; Pa = 1, Pb = 4, Pc = «100 y pico
   subiendo más lento que Sc», Pt = 2; V6 = 0, V7 = 0.**
+
+### Lectura de inject16
+
+- V6 (las cuatro diferencias juntas) y V7 (entrada al empezar el nivel) se repiten: el fallo
+  no está en el bucle en sí.
+- El estado a = 2, c = 1, tmp = 1 que se dio por bueno en inject13 era la **predicción de un
+  modelo**, no una observación. El estado real con 87 es a = 1, b = 4, tmp = 2 y c subiendo
+  ~1 por vuelta (S ≈ 25/s, P ≈ 10/s): **el programa no se para**.
+- Se compararon 6 modelos (activación del Instant Count diferida o en el acto × Spawn
+  pendiente que se reactiva: se acumula / reinicia la espera / se ignora). Solo uno da
+  exactamente lo observado: **el Activate Group del Instant Count ejecuta el grupo EN EL ACTO**
+  (antes del siguiente trigger del grupo) **y un Spawn pendiente que se reactiva reinicia la
+  espera**. Predicción para el momento de leer los contadores: S = 1, 4, 225, 2; P = 1, 4, 110, 2;
+  V6 = V7 = 0. **Hipótesis con evidencia fuerte; falta confirmarla (inject17)**.
+- Mecanismo: en la última vuelta el cuerpo pone a = 0 en el acto y el «a = 0 → salir», que
+  se evalúa justo después en el mismo grupo, ve el 0 y sale con el bucle aún vivo; la salida
+  (restaurar a desde tmp) vuelve a poner a = 1 y los dos bucles quedan enganchados.
+- Los bucles sueltos (V) no fallan porque su salida solo apaga un bloque.
+- Corrección propuesta (`defer_exits`): en cada comprobación de bucle, «= 0 → salir» va
+  PRIMERO y la salida pasa por un Spawn con retardo de 0.02 s. Solo con el orden no basta
+  si el código de después del bucle cambia la celda (la salida se ejecutaría en el acto y el
+  «> 0» la vería). inject17 lo comprueba: F y G (corrección) deben dar 3, 4, 7, 0 con
+  cualquier modelo; H (solo orden) da 3, 4, 7, 0 con el modelo antiguo y a = 0, b = 4,
+  c subiendo, tmp = 3 con el nuevo.
