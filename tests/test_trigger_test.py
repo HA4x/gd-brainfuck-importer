@@ -256,6 +256,43 @@ class TestTriggerTest(unittest.TestCase):
         checks = [o for c in cases[2:] if c.name != "S3" for o in parsed(c.objects)]
         self.assertFalse({g for s in sets for g in s[0]} & {g for o in checks for g in o.groups})
 
+    def test_inject15_isolates_one_difference_per_case(self):
+        from gd_brainfuck_importer.bf_proposal import Assumptions, simulate_gd
+        cases = trigger_test.CASES_V10
+        self.assertEqual([c.name for c in cases], ["V0", "V1", "V2", "V3", "V4", "V5", "P", "Pa", "Pc", "Z"])
+        gd22 = Assumptions.gd22_with_multi_trigger()
+        parsed = lambda raws: [LevelObject.parse(r, i) for i, r in enumerate(raws)]
+        # Cada V llega a 0 en simulación y su bucle lleva 87.
+        for n, case in enumerate(cases[:6]):
+            self.assertEqual(simulate_gd(list(case.objects), gd22).items.get(55 + n, 0), 0, case.name)
+            loop = [o for o in parsed(case.objects) if o.get("62") == "1" and o.object_id != "1049"]
+            self.assertTrue(all(o.get("87") == "1" for o in loop), case.name)
+        # V0 tiene la misma forma que S3 sin el Spawn extra.
+        shape = lambda objs: [(o.object_id, o.get("77"), o.get("88"), o.get("63"), o.get("139"))
+                              for o in objs if o.get("62") == "1" and o.object_id != "1049"]
+        s3 = [o for o in parsed(trigger_test.CASES_V9[6].objects) if o.get("51") not in ("193",)
+              and 193 not in o.groups]
+        self.assertEqual(shape(parsed(cases[0].objects)), shape(s3))
+        # P: programa S1 con la vuelta a 0.1 s y resultado correcto en simulación.
+        program = list(cases[6].objects)
+        result = simulate_gd(program, gd22)
+        self.assertEqual({k: result.items.get(k, 0) for k in (81, 82, 83, 84)}, {81: 3, 82: 4, 83: 7, 84: 0})
+        delays = {float(o.get("63")) for o in parsed(program) if o.get("63")}
+        self.assertEqual(max(delays), 0.1)
+        # Posiciones únicas; los casos que escriben no comparten grupos ni items.
+        objects = parsed(trigger_test.all_objects(cases))
+        positions = [(o.x, o.y) for o in objects]
+        self.assertEqual(len(positions), len(set(positions)))
+        writers = cases[:7]
+        sets = [({g for o in parsed(c.objects) for g in o.groups}, {o.get("80") for o in parsed(c.objects)} - {None})
+                for c in writers]
+        for i in range(len(sets)):
+            for j in range(i + 1, len(sets)):
+                self.assertFalse(sets[i][0] & sets[j][0], (writers[i].name, writers[j].name))
+                self.assertFalse(sets[i][1] & sets[j][1], (writers[i].name, writers[j].name))
+        checks = [o for c in cases[7:] for o in parsed(c.objects)]
+        self.assertFalse({g for s in sets for g in s[0]} & {g for o in checks for g in o.groups})
+
     def test_suite_option(self):
         with tempfile.TemporaryDirectory() as tmp:
             tmp = Path(tmp)

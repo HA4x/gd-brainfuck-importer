@@ -557,6 +557,71 @@ def one_spawn_cases() -> tuple[TriggerCase, ...]:
     )
 
 
+# --------------------------------------------------------------------------
+# inject15 (GD 2.2): qué separa el bucle que funciona (S3 = L2) del programa
+# --------------------------------------------------------------------------
+# inject14: S3 (dos Spawn en el cuerpo) se repite; S1 (un Spawn) falla. Cada
+# V cambia UNA cosa respecto a V0 (= L2: cuenta atrás desde 3 con 87, vuelta
+# 0.1 s, triggers al final, entrada por contacto, un Pickup en el cuerpo).
+# El bloque de cada V desaparece si el bucle llega a 0. P es S1 con los
+# retardos × 2.5 (vuelta 0.1 s).
+V_TAIL = "62,1,87,1,36,1"
+
+
+def _v_case(letter: str, n: int, block_x: float, what: str, delay: float = 0.1,
+            near: bool = False, pickups: int = 1, setup: bool = False) -> TriggerCase:
+    item, check, body, done, setup_g = 55 + n, 200 + 10 * n, 201 + 10 * n, 202 + 10 * n, 203 + 10 * n
+    block_group = 260 + n
+    x0, y = (105.0, 435.0) if near else (4830.0 + 200 * n, 15.0)
+    parts = [(check, f"1811,80,{item},51,{body},56,1,88,1"),
+             (check, f"1811,80,{item},51,{done},56,1"),
+             (body, f"1817,80,{item},77,-1"),
+             *[(body, f"1817,80,{65 + 2 * n + k},77,1") for k in range(pickups - 1)],
+             (body, f"1268,51,{check},63,{delay:g}")]
+    start_x = 150 + 60 * n
+    if setup:
+        parts += [(setup_g, f"1817,80,{item},77,3,139,1"), (setup_g, f"1268,51,{check},63,0.02")]
+        starters = [f"1,1268,2,{start_x:g},3,15,36,1,51,{setup_g}"]
+    else:
+        starters = [f"1,1817,2,{start_x:g},3,15,36,1,80,{item},77,3,139,1",
+                    f"1,1268,2,{start_x + 30:g},3,15,36,1,51,{check}"]
+    loop = []
+    for i, (group, text) in enumerate(parts):
+        oid, rest = text.split(",", 1)
+        loop.append(f"1,{oid},2,{x0 + 30 * i:g},3,{y:g},57,{group},{V_TAIL},{rest}")
+    return TriggerCase(
+        letter, what,
+        (*starters, *loop,
+         f"1,1049,2,{6200 + 30 * n:g},3,15,57,{done},62,1,36,1,51,{block_group}",
+         _block_v2(block_x, block_group), _label_v2(block_x, letter)),
+        f"¿{letter} desaparece (o ya no está al llegar) o se queda?",
+    )
+
+
+def isolate_cases() -> tuple[TriggerCase, ...]:
+    import json
+    from .bf_proposal import Assumptions, propose
+    document = json.loads(EXAMPLE_JSON.read_text(encoding="utf-8"))
+    p = propose(remap_document(strip_wrap(document), 80, 140, 2.5),
+                Assumptions.gd22_with_multi_trigger(), y=315, entry_x=45)
+    if not p.ok:
+        raise ValueError(f"la propuesta tiene bloqueos: {p.blockers}")
+    return (
+        _v_case("V0", 0, 2400, "control: L2/S3 (vuelta 0.1 s, triggers al final, entrada por contacto)"),
+        _v_case("V1", 1, 2700, "V0 con la vuelta a 0.04 s (como el programa)", delay=0.04),
+        _v_case("V2", 2, 3000, "V0 con la vuelta a 0.02 s", delay=0.02),
+        _v_case("V3", 3, 3300, "V0 con los triggers al principio del nivel (x 105, y 435)", near=True),
+        _v_case("V4", 4, 3600, "V0 con 3 Pickup en el cuerpo (como el programa)", pickups=3),
+        _v_case("V5", 5, 3900, "V0 con entrada por grupo de preparación (Pickup Override + Spawn 0.02 s)",
+                setup=True),
+        TriggerCase("P", "programa S1 con retardos × 2.5 (vuelta 0.1 s; items 81–84, grupos 141–161)",
+                    tuple(p.objects), "Nada visible."),
+        _check_case("Pa", 4050, 81, 3, None, 1, "P: a = 3", "desaparece si el retardo era el problema"),
+        _check_case("Pc", 4350, 83, 7, None, 2, "P: c = 7", "ídem"),
+        _check_case("Z", 4650, 20, 0, None, 9, "control: item 20 (nadie lo usa) = 0", "desaparece"),
+    )
+
+
 SUITES = {"inject5": CASES, "inject6": CASES_V2, "inject8": CASES_V3, "inject9": CASES_V4,
           "inject12": CASES_V7}
 try:
@@ -568,8 +633,10 @@ try:
     SUITES["inject13"] = CASES_V8
     CASES_V9 = one_spawn_cases()
     SUITES["inject14"] = CASES_V9
+    CASES_V10 = isolate_cases()
+    SUITES["inject15"] = CASES_V10
 except (OSError, ValueError):  # sin el ejemplo de la web no hay baterías inject10/11
-    CASES_V5 = CASES_V6 = CASES_V8 = CASES_V9 = ()
+    CASES_V5 = CASES_V6 = CASES_V8 = CASES_V9 = CASES_V10 = ()
 
 
 def all_objects(cases: tuple[TriggerCase, ...] = CASES) -> list[str]:
