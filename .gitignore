@@ -7,3 +7,6 @@ output/
 
 CCLocalLevels_backup.dat
 CCLocalLevels_test.dat
+
+# Guardados de Geometry Dash (nunca se versionan)
+*.dat
