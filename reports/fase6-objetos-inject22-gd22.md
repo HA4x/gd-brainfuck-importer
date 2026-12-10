@@ -37,3 +37,9 @@ Qué mirar (en el editor basta: son objetos estáticos):
 2. Esferas A y B: ¿todas las puntas hacia fuera?
 
 Observado (mensajes del usuario): pendiente.
+
+Usuario (22:4x): «que unnamed 0 has tocado? hazlo mejor en inject7». Error mío: elegí el nivel sin
+preguntar (k_51 es el «Unnamed 0» que el usuario eligió en la app, antes vacío). GD estaba abierto.
+Plan (inject22b): al cerrar GD, guardar evidencia, devolver k_51 a su estado de
+`output/gd22-despues-app-sencillo/` (61 objetos) y poner las mismas piezas en INJECT7 (k_0),
+x 300–1000, y ≥ 500 (sus objetos llegan a y 315).
