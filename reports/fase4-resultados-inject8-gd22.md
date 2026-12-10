@@ -42,8 +42,27 @@ Los seis casos coinciden con la hipótesis y descartan la alternativa (1 = menor
    del conversor (`fase5-propuesta-conversor.md`).
 3. Con inject7: Spawn, Pickup (suma), Count, Toggle y Move también verificados jugando.
 
+## Editor de GD 2.2: Pickup Q (lectura del usuario)
+
+| Pickup | Claves | Casillas marcadas |
+|---|---|---|
+| x=3300, item 30 | 62=1, 449=1 | Spawn Trigger |
+| x=3360, item 31 | 62=1, 139=1 | Spawn Trigger y **Override** |
+
+- **139 = Override** (visto en el editor; el comportamiento al jugar, sin verificar).
+- 449 no corresponde a ninguna casilla visible (Multiply, Divide, Override, Touch Trigger
+  desmarcadas). Significado sin identificar; el conversor no la necesita.
+- 62 = «Spawn Trigger» también en el Pickup de 2.2.
+
+## Restauración
+
+Con GD cerrado, se guardó el estado del momento en `output/gd22-antes-restaurar-inject8/`
+(`7b5dc202…` en los dos archivos de niveles) y se copió `gd22-antes-inject8b/CCLocalLevels.dat`
+(`bce54a33…`) sobre **los dos** `CCLocalLevels*.dat`: el secundario de esa copia era `0cc0085f…`,
+que solo difería en la cámara del editor de INJECT7, y así los dos archivos quedan iguales.
+`CCGameManager*.dat` sin tocar.
+
 ## Pendiente
 
-- **Pickup Q (449 y 139):** el usuario no ha indicado todavía qué casillas muestra el editor.
 - Multi Trigger (87): los bucles necesitan que un mismo trigger se ejecute varias veces.
-- Override del Pickup (clave aún sin identificar).
+- Override (139) al jugar.

@@ -13,11 +13,12 @@
 >
 > **inject8 (GD 2.2, `reports/fase4-resultados-inject8-gd22.md`):** verificado jugando que el
 > Instant Count compara con 88 (sin 88 = igual, 1 = mayor, 2 = menor) y que su Activate Group (56=1)
-> ejecuta los triggers Spawn Triggered del grupo objetivo (6/6 casos). Pendiente: casillas de los
-> Pickup con 449 y 139 en el editor; Multi Trigger (87).
+> ejecuta los triggers Spawn Triggered del grupo objetivo (6/6 casos). En el editor: 139 = Override
+> del Pickup; 449 sin casilla visible. Pendiente: Multi Trigger (87) y Override al jugar.
 >
-> **Guardado activo:** inject8b tal como lo dejó GD (`e2e03282…`; secundario `75fe0cd2…`). Restaurar
-> desde `output/gd22-antes-inject8b/` con autorización. `CCGameManager*.dat` nunca se tocan.
+> **Guardado activo (2026-12-10):** restaurado: los dos `CCLocalLevels*.dat` = `bce54a33…`
+> (copia `output/gd22-antes-inject8b/`, INJECT7 vacío). Estado previo en
+> `output/gd22-antes-restaurar-inject8/`. `CCGameManager*.dat` nunca se tocan.
 
 ## Verificado en el juego (GD 2.1, Linux + Bottles)
 
