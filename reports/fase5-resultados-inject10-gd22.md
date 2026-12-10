@@ -280,3 +280,15 @@ Observado (mensajes del usuario):
   encima de cada contador (A B P, c0 c1); en el editor el contador muestra «C:<item>» (C:1 C:2
   C:3, C:31 C:32), no el valor. Con 60 de separación «C:31» y «C:32» se solapan. Los valores
   jugando no se llegaron a ver.
+
+Evidencia de inject20: `output/gd22-despues-inject20/` (`926e7693…`, 108/108 objetos equivalentes;
+solo INJECT7 distinto de lo instalado).
+
+## inject21: contadores automáticos bajados (instalado 2026-12-10)
+
+Mismos programas que inject20, importados con `dat_cli import-bf` tras `42e3f68` (contador y 105,
+etiqueta y 165, 150 de separación, como en inject16–19). Archivo:
+`output/CCLocalLevels_22_inject21.dat` (`62eaeeef…`); simulación: a 6, b 7, p 42 (x 2445–2745),
+c0 0, c1 65 (x 3885–4035). Instalado con GD cerrado; antes, el guardado =
+`output/gd22-despues-inject20/`.
+Observado (mensajes del usuario): pendiente.
