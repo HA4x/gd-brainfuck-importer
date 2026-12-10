@@ -23,7 +23,7 @@ python3 -m gd_brainfuck_importer.app
 # Herramientas de línea de comandos para guardados
 python3 -m gd_brainfuck_importer.dat_cli --help
 
-# Conversor clásico JSON → texto de objetos (sin cambios)
+# ANTIGUO: conversor clásico JSON → texto de objetos (no funciona en el juego)
 python3 -m gd_brainfuck_importer examples/gd-brainfuck-triggers.json
 ```
 
@@ -98,7 +98,8 @@ Verificado con guardados reales de GD 2.1 (Linux + Bottles) y GD 2.2:
 | Campos del editor de 51, 80, 77, 62, 28/29 (×3), 10, 30 en esos triggers | **verificado en el editor** (inject5) |
 | Comportamiento de esos triggers al jugar | **pendiente**: prueba preparada (inject6) |
 | `80` en objetos que no son Pickup/Count, nombres de triggers | **hipótesis** |
-| Claves que genera el conversor gd-brainfuck (Pickup/Spawn/Count) | **hipótesis**: Fase 1 |
+| Programa Brainfuck importado con la app o `dat_cli import-bf` (Pickup, Spawn, Instant Count, 87, Override, salida de bucle diferida) | **verificado en el juego** (GD 2.2, c = a + b, inject17) |
+| Conversor clásico (`python -m gd_brainfuck_importer`) | **antiguo**: no funciona en el juego |
 | Guardados de macOS (AES), archivos `.gmd` | no soportados |
 
 Consecuencias:
@@ -108,9 +109,10 @@ Consecuencias:
 - Las dependencias (un trigger que apunta a un grupo) y los conflictos de grupos se **detectan** con las
   claves en hipótesis y se muestran como avisos. El **remapeo de grupos** es opcional y está marcado
   como no verificado.
-- El conversor de gd-brainfuck todavía no asigna grupos (`57`) a los triggers ni interpreta todos los
-  campos del JSON de la web: el programa importado **no funcionará** en el juego todavía
-  (`reports/fase5-brainfuck-analisis.md`).
+- Los programas de gd-brainfuck se traducen con `bf_proposal` y lo verificado en GD 2.2
+  (`reports/fase5-resultados-inject10-gd22.md`). El programa empieza al pasar el jugador por su
+  Spawn de entrada. Los items (`80`) no se renumeran: importa en un nivel que no use los mismos
+  items. El conversor clásico se conserva sin cambios y no funciona en el juego.
 - Los canales de color de un nivel viven en sus datos de editor y **no** se copian al importar objetos
   en otro nivel.
 

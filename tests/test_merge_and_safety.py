@@ -264,7 +264,11 @@ class TestWorkspace(TempDirTest):
         target_path = self.save("CCLocalLevels.dat", {"DESTINO": C})
         document = load_brainfuck_document(EXAMPLE_JSON)
         objects = brainfuck_objects(document)
-        self.assertEqual(len(objects), len(document["triggers"]))
+        # Spawn de entrada + triggers + una salida diferida por bucle con salida (3).
+        self.assertEqual(len(objects), len(document["triggers"]) + 4)
+        from gd_brainfuck_importer.bf_proposal import Assumptions, simulate_gd
+        result = simulate_gd([o.serialize() for o in objects], Assumptions.verified_gd22_loops())
+        self.assertEqual([result.items.get(i, 0) for i in (1, 2, 3, 4)], [3, 4, 7, 0])
 
         ws = Workspace.open(target_path)
         plan = ws.plan_objects(objects, [o.index for o in objects], "k_0",
@@ -275,6 +279,14 @@ class TestWorkspace(TempDirTest):
         written = SaveFile.load(out).level("k_0").content().objects
         self.assertEqual(len(written), len(objects))
         self.assertTrue(written[0].startswith("1,"))
+
+    def test_brainfuck_untranslatable_program_is_rejected(self):
+        from gd_brainfuck_importer.json_loader import InputFormatError
+        document = load_brainfuck_document(EXAMPLE_JSON)
+        document["triggers"][0]["group"] = 10000   # fuera de 1..9999
+        with self.assertRaises(InputFormatError) as ctx:
+            brainfuck_objects(document)
+        self.assertIn("No se puede convertir", str(ctx.exception))
 
     def test_brainfuck_validation(self):
         from gd_brainfuck_importer.json_loader import InputFormatError

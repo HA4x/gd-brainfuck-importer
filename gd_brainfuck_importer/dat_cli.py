@@ -40,9 +40,9 @@ from .safe_io import BackupInfo, ValidationError, list_backups, sha256_file
 from .save_file import SaveFile
 from .save_format import UnsupportedSaveFormat
 from .workspace import (
-    BRAINFUCK_PENDING_WARNING,
+    BRAINFUCK_CONVERTER_NOTE,
     Workspace,
-    brainfuck_objects,
+    brainfuck_conversion,
     load_brainfuck_document,
 )
 
@@ -188,9 +188,12 @@ def cmd_import_objects(args) -> int:
 
 def cmd_import_bf(args) -> int:
     document = load_brainfuck_document(args.json)
-    objects = brainfuck_objects(document, columns=args.columns, spacing=args.spacing)
-    print(f"Triggers convertidos: {len(objects)}")
-    print(f"Aviso: {BRAINFUCK_PENDING_WARNING}")
+    conversion = brainfuck_conversion(document, spacing=args.spacing)
+    objects = conversion.objects
+    print(f"Triggers del programa: {len(document['triggers'])} · objetos generados: {len(objects)}")
+    for note in conversion.notes:
+        print(f"  {note}")
+    print(f"Nota: {BRAINFUCK_CONVERTER_NOTE}")
     ws = Workspace.open(args.target)
     return _apply(ws, objects, [o.index for o in objects], args)
 
@@ -275,8 +278,8 @@ def build_parser() -> argparse.ArgumentParser:
 
     p = sub.add_parser("import-bf", help="importa un programa gd-brainfuck (JSON)")
     p.add_argument("--json", type=Path, required=True)
-    p.add_argument("--columns", type=int, default=10)
-    p.add_argument("--spacing", type=int, default=30)
+    p.add_argument("--columns", type=int, default=10, help="sin efecto (se mantiene por compatibilidad)")
+    p.add_argument("--spacing", type=int, default=30, help="separación en X entre triggers")
     object_args(p)
     p.set_defaults(func=cmd_import_bf, no_deps=True)
 

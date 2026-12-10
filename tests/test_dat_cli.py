@@ -105,8 +105,10 @@ class TestDatCli(unittest.TestCase):
         code, out = self.run_cli("import-bf", "--target", self.target, "--target-slot", "k_0",
                                  "--json", EXAMPLE_JSON, "--output", output)
         self.assertEqual(code, 0, out)
-        self.assertIn("NO genera un programa funcional", out)
-        self.assertGreater(len(SaveFile.load(output).level("k_0").content().objects), 0)
+        self.assertIn("verificado jugando en GD 2.2", out)
+        self.assertIn("salida(s) de bucle", out)
+        written = SaveFile.load(output).level("k_0").content().objects
+        self.assertEqual(len(written), 55)   # Spawn de entrada + 51 triggers + 3 salidas diferidas
 
     def test_check(self):
         code, out = self.run_cli("check", self.target)

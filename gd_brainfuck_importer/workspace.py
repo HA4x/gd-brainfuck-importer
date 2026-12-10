@@ -13,7 +13,6 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any, Callable
 
-from .converter import convert_triggers
 from .json_loader import InputFormatError, load_document
 from .level_merger import LevelImportResult, import_levels
 from .level_objects import LevelObject
@@ -53,22 +52,42 @@ def load_brainfuck_document(source: str | Path | None = None, text: str | None =
     return document
 
 
-def brainfuck_objects(document: dict[str, Any], columns: int = 10, spacing: int = 30) -> list[LevelObject]:
-    """Convierte los triggers con el conversor existente (sin modificarlo)."""
-    converted = convert_triggers(document["triggers"], columns=columns, spacing=spacing)
+@dataclass
+class BrainfuckConversion:
+    objects: list[LevelObject]
+    notes: list[str]
+
+
+def brainfuck_conversion(document: dict[str, Any], spacing: int = 30) -> BrainfuckConversion:
+    """Traduce el JSON de gd-brainfuck-web con lo verificado JUGANDO en GD 2.2.
+
+    Usa bf_proposal con Assumptions.verified_gd22_loops() (inject17: c = a + b correcto).
+    Si el programa no se puede traducir con garantías, lanza InputFormatError con los motivos
+    (nunca devuelve un programa a medias).
+    """
+    from .bf_proposal import Assumptions, propose
+    proposal = propose(document, Assumptions.verified_gd22_loops(), step=spacing)
+    if not proposal.ok:
+        reasons = "\n".join(f"- {'trigger ' + str(b.trigger_id) + ': ' if b.trigger_id is not None else ''}"
+                            f"{b.reason}" for b in proposal.blockers)
+        raise InputFormatError(f"No se puede convertir el programa:\n{reasons}")
     objects = []
-    for index, properties in enumerate(converted):
-        obj = LevelObject.from_mapping(properties)
-        obj.index = index
-        objects.append(obj)
-    return objects
+    for index, raw in enumerate(proposal.objects):
+        objects.append(LevelObject.parse(raw, index))
+    return BrainfuckConversion(objects, list(proposal.notes))
 
 
-BRAINFUCK_PENDING_WARNING = (
-    "El conversor actual NO genera un programa funcional en GD 2.1: no asigna "
-    "el grupo propio (57) ni Spawn Triggered (62) a los triggers, pone en 51 el "
-    "valor de comparación de los Count, ignora override y los modos, y no crea "
-    "el Spawn de entrada (reports/fase5-propuesta-conversor.md)."
+def brainfuck_objects(document: dict[str, Any], columns: int = 10, spacing: int = 30) -> list[LevelObject]:
+    """Objetos GD del programa (ver brainfuck_conversion). `columns` se ignora: los triggers van
+    en una sola fila en el orden del programa (se mantiene por compatibilidad)."""
+    return brainfuck_conversion(document, spacing=spacing).objects
+
+
+BRAINFUCK_CONVERTER_NOTE = (
+    "Conversor verificado jugando en GD 2.2 (programa c = a + b, inject17). El programa empieza "
+    "cuando el jugador pasa por su Spawn de entrada (el objeto más a la izquierda) y tarda unas "
+    "décimas de segundo por vuelta de bucle. Los items (80) no se renumeran: si el nivel de "
+    "destino ya usa los mismos items, se mezclarán; usa un nivel vacío o sin contadores."
 )
 
 

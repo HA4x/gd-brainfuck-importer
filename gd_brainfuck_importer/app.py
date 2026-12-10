@@ -17,11 +17,8 @@ from collections import Counter
 from pathlib import Path
 from tkinter import filedialog, messagebox, ttk
 
-from .converter import convert_triggers
 from .gd_keys import is_trigger, object_label
-from .gd_objects import serialize_gd_objects
 from .group_refs import references_of
-from .level_builder import build_level_from_triggers
 from .level_merger import DUPLICATE_POLICIES, ON_DUPLICATE_SKIP, find_duplicates
 from .level_objects import LevelObject
 from .object_importer import (
@@ -36,8 +33,9 @@ from .safe_io import list_backups, sha256_file
 from .save_file import SaveFile
 from .save_format import decode_save_bytes
 from .workspace import (
-    BRAINFUCK_PENDING_WARNING,
+    BRAINFUCK_CONVERTER_NOTE,
     Workspace,
+    brainfuck_conversion,
     brainfuck_objects,
     load_brainfuck_document,
 )
@@ -65,7 +63,6 @@ class ImporterApp(tk.Tk):
         self.ws: Workspace | None = None
         self.validated_copy: Path | None = None
         self.data = None                     # JSON de gd-brainfuck (compatibilidad)
-        self.converted_objects = []          # dicts del conversor (compatibilidad)
         self.busy = False
         self.backup_dir = tk.StringVar(value=str(DEFAULT_BACKUP_DIR))
         self.status = tk.StringVar(value="Abre un CCLocalLevels.dat en «Inicio» o un JSON en «Importar Brainfuck».")
@@ -513,7 +510,7 @@ class BrainfuckTab(ttk.Frame):
         ttk.Button(row, text="Importar en el nivel seleccionado", command=self.import_into_level).pack(side="left")
         self.counts = tk.StringVar(value="Sin programa cargado")
         ttk.Label(row, textvariable=self.counts).pack(side="left", padx=10)
-        ttk.Label(self, text="⚠ " + BRAINFUCK_PENDING_WARNING, foreground="#9a5b00", wraplength=1000).pack(anchor="w", pady=4)
+        ttk.Label(self, text="ℹ " + BRAINFUCK_CONVERTER_NOTE, wraplength=1000).pack(anchor="w", pady=4)
 
         self.preview = scrolled_text(self, height=16)
 
@@ -521,7 +518,6 @@ class BrainfuckTab(ttk.Frame):
     def load_data(self, content):
         data = load_brainfuck_document(text=content)
         self.app.data = data
-        self.app.converted_objects = []
         self.objects = []
         set_text(self.preview, json.dumps(data, indent=2, ensure_ascii=False))
         self.counts.set(f"{len(data['triggers'])} triggers en el programa")
@@ -554,16 +550,18 @@ class BrainfuckTab(ttk.Frame):
         if not self._need_data("Conversión"):
             return
         try:
-            self.app.converted_objects = convert_triggers(self.app.data["triggers"])
-            self.objects = brainfuck_objects(self.app.data)
+            conversion = brainfuck_conversion(self.app.data)
+            self.objects = conversion.objects
             output = ["OBJETOS CONVERTIDOS", "=" * 50, ""]
-            output += [f"Objeto {i}: {obj}" for i, obj in enumerate(self.app.converted_objects, start=1)]
+            output += [f"Objeto {i}: {object_label(o.object_id)} · {o.serialize()}"
+                       for i, o in enumerate(self.objects, start=1)]
+            output += ["", "=" * 50, "NOTAS", "=" * 50, ""] + [f"- {n}" for n in conversion.notes]
             output += ["", "=" * 50, "TEXTO SERIALIZADO", "=" * 50, "",
-                       serialize_gd_objects(self.app.converted_objects)]
+                       ";".join(o.serialize() for o in self.objects)]
             set_text(self.preview, "\n".join(output))
             triggers = sum(1 for o in self.objects if is_trigger(o.object_id))
             self.counts.set(f"{len(self.objects)} objetos · {triggers} triggers")
-            self.app.status.set(f"Conversión completada: {len(self.app.converted_objects)} objetos.")
+            self.app.status.set(f"Conversión completada: {len(self.objects)} objetos.")
         except Exception as error:  # noqa: BLE001
             messagebox.showerror("Error de conversión", f"No se pudo convertir el JSON:\n\n{error}")
 
@@ -571,7 +569,7 @@ class BrainfuckTab(ttk.Frame):
         if not self._need_data("Generar nivel"):
             return
         try:
-            level_content = build_level_from_triggers(self.app.data["triggers"])
+            level_content = ";".join(o.serialize() for o in brainfuck_objects(self.app.data))
             path = filedialog.asksaveasfilename(
                 title="Guardar contenido del nivel", defaultextension=".txt",
                 initialfile="gd-level-objects.txt", filetypes=[("Archivo de texto", "*.txt")],
@@ -581,7 +579,7 @@ class BrainfuckTab(ttk.Frame):
             with open(path, "w", encoding="utf-8") as file:
                 file.write(level_content)
             set_text(self.preview, level_content)
-            self.app.status.set(f"Contenido generado: {len(self.app.data['triggers'])} objetos.")
+            self.app.status.set(f"Contenido generado: {level_content.count(';') + 1} objetos.")
             messagebox.showinfo("Generación completada", (
                 f"Se ha guardado el contenido del nivel en:\n{path}\n\n"
                 "Este archivo contiene los objetos serializados. NO es un nivel "

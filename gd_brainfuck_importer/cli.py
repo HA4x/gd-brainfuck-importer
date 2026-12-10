@@ -14,7 +14,8 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        description="Convierte triggers JSON de gd-brainfuck en objetos GD"
+        description="ANTIGUO: conversión clásica de triggers JSON de gd-brainfuck en objetos GD "
+        "(no funciona en el juego; usa la app o «dat_cli import-bf»)"
     )
     parser.add_argument(
         "input",
