@@ -62,12 +62,22 @@ python3 -m gd_brainfuck_importer.import_check compare \
   --target-level "BF IMPORT TEST 21" --report output/CCLocalLevels_after_inject6.compare.md
 ```
 
-## 4. Restaurar el original (modifica el guardado activo: requiere autorización)
+## 4. Restaurar el original en LOS DOS archivos (requiere autorización)
+
+Motivo: `reports/archivos-secundarios-gd.md`. Con GD cerrado:
 
 ```bash
+M="$P/output/manifiesto_antes_inject6.sha256"
+sha256sum -c "$M"                                  # todo «coincide»; si no, PARAR
+# a) el secundario ya está guardado como evidencia (paso 3) y es idéntico:
+cmp "$G/CCLocalLevels2.dat" "$P/output/CCLocalLevels2_after_inject6.dat" && echo "secundario guardado"
+# b) principal
 cp "$G/CCLocalLevels_BACKUP_antes_inject5.dat" "$G/CCLocalLevels.dat"
-sha256sum "$G/CCLocalLevels.dat"                 # fee1fa9d…
+# c) secundario (solo si a) ha dicho «secundario guardado»)
+cp "$G/CCLocalLevels_BACKUP_antes_inject5.dat" "$G/CCLocalLevels2.dat"
+# d) comprobaciones
+sha256sum "$G/CCLocalLevels.dat" "$G/CCLocalLevels2.dat"   # los dos fee1fa9d…
+sha256sum -c "$M"
 ```
 
-`CCLocalLevels2.dat` seguirá conteniendo la última prueba; GD lo sobrescribe en el siguiente
-guardado. Si se quisiera dejarlo también como el original, sería otra operación a autorizar.
+Los `CCGameManager*.dat` no se tocan (no contienen niveles).
