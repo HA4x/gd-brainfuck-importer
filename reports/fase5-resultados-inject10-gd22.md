@@ -127,3 +127,12 @@ varios Spawn). El fallo del programa está en algo que diferencia S1 de S3 (= L2
 
 Nota: inject11 probó 0.02 s y 0.1 s, y inject12 (K3) la posición, pero sin 87, así que no
 distinguen nada. Siguiente: inject15 separa las cuatro diferencias.
+
+## inject15 (instalado 2026-12-10)
+
+`output/CCLocalLevels_22_inject15.dat` (`977f7097…`, commit `42900e3`) copiado a `CCLocalLevels.dat`
+y `CCLocalLevels2.dat` con GD cerrado; antes se comprobó que el guardado seguía igual que
+`output/gd22-despues-inject14/` (copia para volver atrás). `CCGameManager*.dat` sin tocar.
+Casos: V0 (control = L2), V1 (vuelta 0.04 s), V2 (0.02 s), V3 (triggers al principio), V4 (3 Pickup),
+V5 (entrada por grupo de preparación), P (programa S1 con vuelta 0.1 s) → Pa, Pc; Z (control).
+Observado: pendiente.
