@@ -195,10 +195,14 @@ def build_sample_import(
 
     # Se usa el flujo normal de importación, un objeto cada vez, con
     # «colocar en (x, y)»: así cada objeto queda exactamente donde se indica.
+    # remap_links=False: al importar objeto a objeto, la renumeración de
+    # enlaces (108) separaría objetos que comparten enlace en el origen; el
+    # nivel de destino está vacío, así que no puede haber conflictos.
     expected = []
     for pick, (objects, index), (x, y) in zip(picks, sources, positions):
         plan = ws.plan_objects(objects, [index], target.slot,
-                               ImportOptions(include_dependencies=False, position_mode=POSITION_AT, x=x, y=y))
+                               ImportOptions(include_dependencies=False, remap_links=False,
+                                             position_mode=POSITION_AT, x=x, y=y))
         if plan.count != 1:
             raise ValueError(f"El plan del objeto {pick.obj.index} tiene {plan.count} objetos")
         ws.apply_objects(plan, target.slot)

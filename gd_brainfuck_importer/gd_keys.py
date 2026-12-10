@@ -55,6 +55,9 @@ KEYS: dict[str, KeyInfo] = {
                 "muy frecuente en decoración"),
         KeyInfo("22", "canal de color secundario", HYPOTHESIS,
                 "muy frecuente en decoración"),
+        KeyInfo("108", "identificador de enlace entre objetos (por nivel)", HYPOTHESIS,
+                "GD 2.1 lo renumera de forma compacta al guardar conservando qué objetos "
+                "lo comparten (inject3); en Future Funk 2 ocupa 1–5996 sin huecos"),
         KeyInfo("6", "rotación", HYPOTHESIS, "frecuente en decoración"),
         KeyInfo("32", "escala", HYPOTHESIS, "frecuente en decoración"),
     )

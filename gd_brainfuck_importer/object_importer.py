@@ -22,6 +22,7 @@ from .group_refs import (
     plan_remap,
     resolve_dependencies,
 )
+from .link_ids import apply_link_remap, links_used, partial_links, plan_link_remap
 from .level_objects import (
     LevelObject,
     bounding_box,
@@ -67,6 +68,9 @@ POSITION_AFTER_LAST = "after"   # a la derecha del último objeto del destino
 class ImportOptions:
     include_dependencies: bool = True
     remap_groups: bool = False          # usa claves en hipótesis: opt-in
+    # Renumerar enlaces (108) que coincidan con el destino. Activado por
+    # defecto: GD trata 108 como identificador por nivel (ver link_ids).
+    remap_links: bool = True
     position_mode: str = POSITION_KEEP
     x: float = 0.0
     y: float = 0.0
@@ -81,6 +85,7 @@ class ImportPlan:
     dependencies: DependencyReport
     conflicts: set[int]
     remap: dict[int, int]
+    link_remap: dict[int, int]
     dx: float
     dy: float
     objects_to_add: list[LevelObject]
@@ -106,6 +111,11 @@ class ImportPlan:
             lines.append(
                 "Grupos en conflicto con el destino: "
                 + ", ".join(str(g) for g in sorted(self.conflicts))
+            )
+        if self.link_remap:
+            lines.append(
+                "Enlaces (108) renumerados: "
+                + ", ".join(f"{a}→{b}" for a, b in sorted(self.link_remap.items()))
             )
         if self.remap:
             lines.append(
@@ -174,6 +184,21 @@ def build_plan(
         )
 
     remapped = apply_remap(chosen, remap)
+
+    link_remap: dict[int, int] = {}
+    if options.remap_links:
+        link_remap = plan_link_remap(remapped, target_objects)
+        remapped = apply_link_remap(remapped, link_remap)
+    elif links_used(remapped) & links_used(target_objects):
+        warnings.append(
+            "Enlaces (108) en conflicto con el destino: los objetos importados "
+            "quedarán enlazados con objetos existentes (renumeración desactivada)"
+        )
+    for link, outside in sorted(partial_links(source_objects, report.final).items()):
+        warnings.append(
+            f"El enlace 108={link} tiene {outside} objeto(s) en el origen que no se importan"
+        )
+
     dx, dy = _compute_offset(remapped, target_objects, options)
     moved = offset_objects(remapped, dx, dy)
 
@@ -183,6 +208,7 @@ def build_plan(
         dependencies=report,
         conflicts=conflicts,
         remap=remap,
+        link_remap=link_remap,
         dx=dx,
         dy=dy,
         objects_to_add=moved,
