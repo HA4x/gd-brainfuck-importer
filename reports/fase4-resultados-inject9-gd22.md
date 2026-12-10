@@ -43,3 +43,12 @@ diferencias (los `87` del bucle M se conservan); los otros 95 niveles idénticos
 Todas las piezas que usa la propuesta están verificadas jugando: Pickup (suma), Pickup con
 Override (fija), Spawn con retardo, Instant Count con los tres modos (88), Activate Group que
 ejecuta triggers «Spawn Triggered», y la repetición sin 87.
+
+## Corrección posterior (tras inject10–12)
+
+La conclusión 2–3 («se repite sin 87; con 87 no») **queda en duda**. Todos los bucles sin 87 de
+inject10, inject11 e inject12 dieron una sola vuelta, **incluida una réplica exacta del bucle N**
+(inject12 K0). En el nivel, M (x=750) estaba antes que N (x=1500): es probable que se
+intercambiaran al leerlos, y entonces lo observado sería «con 87 se repite, sin 87 no», coherente
+con GD 2.1 y con los bucles de los niveles del usuario (`62,1,87,1`). inject13 lo comprueba con
+los dos bucles lado a lado. La conclusión 1 (Override) no se ve afectada.

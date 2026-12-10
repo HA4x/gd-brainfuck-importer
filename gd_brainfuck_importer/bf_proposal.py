@@ -23,7 +23,7 @@ Hipótesis que hay que aceptar expresamente (Assumptions):
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Any, Iterable, Sequence
 
 from .level_objects import LevelObject, format_number
@@ -111,16 +111,22 @@ class Assumptions:
 
     @classmethod
     def verified_gd22(cls) -> "Assumptions":
-        """Hechos verificados JUGANDO en GD 2.2 (inject7–9, reports/fase4-resultados-inject*-gd22.md).
+        """Hechos verificados JUGANDO en GD 2.2 (reports/fase4-resultados-inject*-gd22.md).
 
         88: sin 88 = igual, 1 = mayor, 2 = menor (inject8); 56=1 del Instant Count ejecuta los
-        triggers Spawn Triggered del grupo (inject8 J); un bucle Spawn/Instant Count se repite
-        sin 87 y con 87 no (inject9 N/M); 139 = Override fija el valor (inject9 P/R).
+        triggers Spawn Triggered del grupo (inject8 J); 139 = Override fija el valor (inject9 P/R).
+        NO incluye cómo se repite un bucle: inject9 se leyó como «se repite sin 87», pero inject10–12
+        (bucles sin 87 que dan una sola vuelta) lo contradicen; se aclara en inject13.
         """
         return cls(multi_trigger_key=None,
                    instant_count_modes={"equals": None, "larger": "1", "smaller": "2"},
-                   activate_spawns=True, repeats_without_multi=True, override_key="139",
+                   activate_spawns=True, repeats_without_multi=False, override_key="139",
                    max_group=9999)
+
+    @classmethod
+    def gd22_with_multi_trigger(cls) -> "Assumptions":
+        """verified_gd22 + HIPÓTESIS «87 = Multi Trigger permite repetir» (en prueba en inject13)."""
+        return replace(cls.verified_gd22(), multi_trigger_key="87")
 
     @classmethod
     def unverified_for_simulation(cls) -> "Assumptions":

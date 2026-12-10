@@ -120,10 +120,14 @@ class TestTriggerTest(unittest.TestCase):
         cases = trigger_test.CASES_V5
         self.assertEqual([c.name for c in cases], ["PROG", "A", "B", "C", "T", "X", "Z"])
         program = list(cases[0].objects)
-        # El programa, simulado con lo verificado en 2.2, deja a=3, b=4, c=7, tmp=0.
-        result = simulate_gd(program, Assumptions.verified_gd22())
+        # Con los supuestos con que se construyó (repetir sin 87) deja a=3, b=4, c=7, tmp=0...
+        result = simulate_gd(program, trigger_test._as_built_inject10())
         self.assertTrue(result.finished)
         self.assertEqual({k: result.items.get(k, 0) for k in (1, 2, 3, 4)}, {1: 3, 2: 4, 3: 7, 4: 0})
+        # ...pero si sin 87 cada trigger actúa una sola vez, predice lo observado en el juego:
+        # a ≠ 3, b = 4, c ≠ 7 y no > 7, tmp ≠ 0 (solo B y Z desaparecieron).
+        observed = simulate_gd(program, Assumptions.verified_gd22())
+        self.assertEqual({k: observed.items.get(k, 0) for k in (1, 2, 3, 4)}, {1: 2, 2: 4, 3: 1, 4: 1})
         objects = [LevelObject.parse(r, i) for i, r in enumerate(trigger_test.all_objects(cases))]
         positions = [(o.x, o.y) for o in objects]
         self.assertEqual(len(positions), len(set(positions)))
@@ -141,10 +145,15 @@ class TestTriggerTest(unittest.TestCase):
         from gd_brainfuck_importer.bf_proposal import Assumptions, simulate_gd
         cases = trigger_test.CASES_V6
         fast, slow = list(cases[0].objects), list(cases[1].objects)
-        gd22 = Assumptions.verified_gd22()
-        r1, r2 = simulate_gd(fast, gd22), simulate_gd(slow, gd22)
+        built = trigger_test._as_built_inject10()
+        r1, r2 = simulate_gd(fast, built), simulate_gd(slow, built)
         self.assertEqual({k: r1.items.get(k, 0) for k in (1, 2, 3, 4)}, {1: 3, 2: 4, 3: 7, 4: 0})
         self.assertEqual({k: r2.items.get(k, 0) for k in (31, 32, 33, 34)}, {31: 3, 32: 4, 33: 7, 34: 0})
+        # Sin repetición (cada trigger una vez) predice lo observado: a = 2 (a2) y b = 4 (B) en los dos.
+        once = Assumptions.verified_gd22()
+        o1, o2 = simulate_gd(fast, once), simulate_gd(slow, once)
+        self.assertEqual((o1.items.get(1), o1.items.get(2)), (2, 4))
+        self.assertEqual((o2.items.get(31), o2.items.get(32)), (2, 4))
 
         def refs(raws):
             objs = [LevelObject.parse(r) for r in raws]
@@ -183,6 +192,34 @@ class TestTriggerTest(unittest.TestCase):
                 self.assertFalse(per_case[i][1] & per_case[j][1])
         # Ningún trigger lleva 87 (inject9: con 87 el bucle no se repite).
         self.assertFalse(any(o.get("87") for o in objects))
+
+    def test_inject13_compares_with_and_without_87(self):
+        from gd_brainfuck_importer.bf_proposal import Assumptions, simulate_gd
+        cases = trigger_test.CASES_V8
+        self.assertEqual([c.name for c in cases], ["PROG", "A", "B", "C", "T", "L0", "L1", "L2", "Z"])
+        program = [LevelObject.parse(r) for r in cases[0].objects]
+        self.assertTrue(all(o.get("87") == "1" for o in program if o.get("62") == "1"))
+        result = simulate_gd(list(cases[0].objects), Assumptions.gd22_with_multi_trigger())
+        self.assertEqual({k: result.items.get(k, 0) for k in (1, 2, 3, 4)}, {1: 3, 2: 4, 3: 7, 4: 0})
+        loop = lambda case: [LevelObject.parse(r) for r in case.objects if LevelObject.parse(r).get("62") == "1"
+                             and LevelObject.parse(r).object_id != "1049"]
+        l0, l1, l2 = cases[5], cases[6], cases[7]
+        self.assertFalse(any(o.get("87") for o in loop(l0)))
+        self.assertTrue(all(o.get("87") == "1" for o in loop(l1) + loop(l2)))
+        # L0 y L1 son el mismo bucle salvo 87 (y sus números de item/grupo/posición).
+        shape = lambda case: [(o.object_id, o.get("77"), o.get("88"), o.get("63")) for o in loop(case)]
+        self.assertEqual(shape(l0), shape(l1))
+        objects = [LevelObject.parse(r, i) for i, r in enumerate(trigger_test.all_objects(cases))]
+        positions = [(o.x, o.y) for o in objects]
+        self.assertEqual(len(positions), len(set(positions)))
+        per_case = [({g for o in (LevelObject.parse(r) for r in c.objects) for g in o.groups},
+                     {LevelObject.parse(r).get("80") for r in c.objects} - {None}) for c in cases]
+        readers = {"A", "B", "C", "T"}   # comprobaciones: leen a propósito los items del programa
+        for i in range(len(per_case)):
+            for j in range(i + 1, len(per_case)):
+                self.assertFalse(per_case[i][0] & per_case[j][0], (cases[i].name, cases[j].name))
+                if not {cases[i].name, cases[j].name} & readers:
+                    self.assertFalse(per_case[i][1] & per_case[j][1], (cases[i].name, cases[j].name))
 
     def test_suite_option(self):
         with tempfile.TemporaryDirectory() as tmp:

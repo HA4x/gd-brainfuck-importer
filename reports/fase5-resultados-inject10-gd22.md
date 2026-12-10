@@ -63,3 +63,20 @@ escribió «2»; se interpreta como a2).
 Diferencias con el bucle que sí se repitió (inject9 N): cuenta hacia abajo con «> 0» y «= 0» sin
 77; el cuerpo lanza además grupos de comprobación de 8 bits; los triggers están delante del jugador
 en pantalla. inject12 las aísla de una en una (K0 réplica de N, K1, K2, K3) con el control Z.
+
+## Resultado de inject12
+
+Evidencia: `output/gd22-despues-inject12/` (`CCLocalLevels.dat` = `d6b32170…`; 41/41 objetos sin
+diferencias). Observado: **solo desaparece Z**. K0 (réplica exacta del bucle N de inject9), K1, K2
+y K3 no se repitieron.
+
+**Explicación más probable:** sin 87 un trigger lanzado solo actúa una vez, y en inject9 se
+intercambiaron M y N al leerlos. Con ese modelo («sin 87, una sola vez»), el simulador predice
+exactamente lo observado en inject10 (a = 2, b = 4, c = 1, tmp = 1: solo B y Z) y en inject11
+(a2 y B en los dos programas). `bf_proposal.Assumptions.verified_gd22()` ya no afirma que se
+repita sin 87; `gd22_with_multi_trigger()` añade 87 como hipótesis.
+
+## Siguiente: inject13
+
+L0 (réplica de N sin 87), L1 (la misma con 87), L2 (bucle de Brainfuck con 87) y el programa
+c = a + b con 87 en todos sus triggers, con las comprobaciones A, B, C, T y el control Z.

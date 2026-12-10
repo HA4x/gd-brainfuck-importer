@@ -296,11 +296,18 @@ def _check_case(letter: str, x: float, item: int, value: int, mode: int | None, 
     )
 
 
+def _as_built_inject10():
+    """Supuestos con los que se construyeron inject10/11: sin 87, creyendo que se repetía sin él."""
+    from dataclasses import replace
+    from .bf_proposal import Assumptions
+    return replace(Assumptions.verified_gd22(), repeats_without_multi=True)
+
+
 def brainfuck_cases() -> tuple[TriggerCase, ...]:
     import json
-    from .bf_proposal import Assumptions, propose
+    from .bf_proposal import propose
     document = json.loads(EXAMPLE_JSON.read_text(encoding="utf-8"))
-    proposal = propose(document, Assumptions.verified_gd22())
+    proposal = propose(document, _as_built_inject10())
     if not proposal.ok:
         raise ValueError(f"la propuesta tiene bloqueos: {proposal.blockers}")
     return (
@@ -349,10 +356,10 @@ def remap_document(document: dict, item_offset: int, group_offset: int, delay_fa
 
 def diagnostic_cases() -> tuple[TriggerCase, ...]:
     import json
-    from .bf_proposal import Assumptions, propose
+    from .bf_proposal import propose
     document = json.loads(EXAMPLE_JSON.read_text(encoding="utf-8"))
-    fast = propose(document, Assumptions.verified_gd22())
-    slow = propose(remap_document(document, 30, 40, 5), Assumptions.verified_gd22(),
+    fast = propose(document, _as_built_inject10())
+    slow = propose(remap_document(document, 30, 40, 5), _as_built_inject10(),
                    y=375, entry_x=75)
     for proposal in (fast, slow):
         if not proposal.ok:
@@ -388,11 +395,13 @@ def diagnostic_cases() -> tuple[TriggerCase, ...]:
 #   K2: K1 + el cuerpo lanza además un grupo de comprobación que no hace nada
 #       (como las de desbordamiento de 8 bits).
 #   K3: K1 con los triggers al principio del nivel (como el programa).
-def _k_loop(n: int, x_trig: float, y: float, countdown: bool, extra: bool) -> tuple[str, ...]:
+def _k_loop(n: int, x_trig: float, y: float, countdown: bool, extra: bool,
+            multi: bool = False) -> tuple[str, ...]:
     item, check, body, done, dummy = 50 + n, 150 + 10 * n, 151 + 10 * n, 152 + 10 * n, 153 + 10 * n
+    tail = "62,1,87,1" if multi else "62,1"
     def at(i: int, group: int, body_text: str) -> str:
         oid, rest = body_text.split(",", 1)
-        return f"1,{oid},2,{x_trig + 30 * i:g},3,{y:g},57,{group},62,1,36,1,{rest}"
+        return f"1,{oid},2,{x_trig + 30 * i:g},3,{y:g},57,{group},{tail},36,1,{rest}"
     if countdown:
         objs = [at(0, check, f"1811,80,{item},51,{body},56,1,88,1"),
                 at(1, check, f"1811,80,{item},51,{done},56,1"),
@@ -410,7 +419,7 @@ def _k_loop(n: int, x_trig: float, y: float, countdown: bool, extra: bool) -> tu
 
 
 def _k_case(letter: str, n: int, start_x: float, block_x: float, countdown: bool, extra: bool,
-            near_start: bool, what: str) -> TriggerCase:
+            near_start: bool, what: str, multi: bool = False) -> TriggerCase:
     item, check, body, done = 50 + n, 150 + 10 * n, 151 + 10 * n, 152 + 10 * n
     block_group = 190 + n
     # near_start: como en el programa, justo delante del jugador (en pantalla) mientras se ejecuta.
@@ -420,7 +429,7 @@ def _k_case(letter: str, n: int, start_x: float, block_x: float, countdown: bool
         starters.insert(0, f"1,1817,2,{start_x:g},3,15,36,1,80,{item},77,3,139,1")
     return TriggerCase(
         letter, what,
-        (*starters, *_k_loop(n, x_trig, y, countdown, extra),
+        (*starters, *_k_loop(n, x_trig, y, countdown, extra, multi),
          f"1,1049,2,{6200 + 30 * n:g},3,15,57,{done},62,1,36,1,51,{block_group}",
          _block_v2(block_x, block_group), _label_v2(block_x, letter)),
         f"¿{letter} desaparece o se queda?",
@@ -439,6 +448,38 @@ CASES_V7: tuple[TriggerCase, ...] = (
     _check_case("Z", 3600, 20, 0, None, 9, "control: item 20 (nadie lo usa) = 0", "desaparece"),
 )
 
+# --------------------------------------------------------------------------
+# inject13 (GD 2.2): ¿hace falta 87 para repetir?
+# --------------------------------------------------------------------------
+# inject9 se leyó como «N (sin 87) se repite, M (con 87) no»; inject10–12
+# (todo sin 87) dan una sola vuelta, incluida la réplica de N. M estaba antes
+# que N en el nivel: es posible que se intercambiaran al leerlos. Aquí, lado a
+# lado: L0 = réplica de N sin 87, L1 = la misma con 87, L2 = bucle de
+# Brainfuck con 87; y el programa c = a + b con 87 en todos sus triggers.
+def multi_trigger_cases() -> tuple[TriggerCase, ...]:
+    import json
+    from .bf_proposal import Assumptions, propose
+    document = json.loads(EXAMPLE_JSON.read_text(encoding="utf-8"))
+    proposal = propose(document, Assumptions.gd22_with_multi_trigger())
+    if not proposal.ok:
+        raise ValueError(f"la propuesta tiene bloqueos: {proposal.blockers}")
+    return (
+        TriggerCase("PROG", "programa c = a + b con 87 en todos sus triggers (tick 0.02 s)",
+                    tuple(proposal.objects), "Nada visible."),
+        _check_case("A", 2400, 1, 3, None, 1, "a = 3", "desaparece"),
+        _check_case("B", 2700, 2, 4, None, 2, "b = 4", "desaparece"),
+        _check_case("C", 3000, 3, 7, None, 3, "c = 7", "desaparece"),
+        _check_case("T", 3300, 4, 0, None, 4, "tmp = 0", "desaparece"),
+        _k_case("L0", 0, 300, 3750, False, False, False,
+                "réplica de N (cuenta hasta 3) SIN 87"),
+        _k_case("L1", 1, 400, 4050, False, False, False,
+                "la misma réplica CON 87", multi=True),
+        _k_case("L2", 2, 500, 4350, True, False, False,
+                "bucle de Brainfuck (cuenta atrás desde 3) CON 87", multi=True),
+        _check_case("Z", 4650, 20, 0, None, 9, "control: item 20 (nadie lo usa) = 0", "desaparece"),
+    )
+
+
 SUITES = {"inject5": CASES, "inject6": CASES_V2, "inject8": CASES_V3, "inject9": CASES_V4,
           "inject12": CASES_V7}
 try:
@@ -446,8 +487,10 @@ try:
     SUITES["inject10"] = CASES_V5
     CASES_V6 = diagnostic_cases()
     SUITES["inject11"] = CASES_V6
+    CASES_V8 = multi_trigger_cases()
+    SUITES["inject13"] = CASES_V8
 except (OSError, ValueError):  # sin el ejemplo de la web no hay baterías inject10/11
-    CASES_V5 = CASES_V6 = ()
+    CASES_V5 = CASES_V6 = CASES_V8 = ()
 
 
 def all_objects(cases: tuple[TriggerCase, ...] = CASES) -> list[str]:

@@ -126,17 +126,25 @@ class TestSimulation(unittest.TestCase):
 
 
 class TestVerifiedGD22(unittest.TestCase):
-    """Con lo verificado jugando en GD 2.2 (inject7–9) la propuesta ya no tiene bloqueos."""
+    """GD 2.2: lo verificado jugando (inject7–9) + la hipótesis de 87 que se prueba en inject13."""
 
-    GD22 = Assumptions.verified_gd22()
+    GD22 = Assumptions.gd22_with_multi_trigger()
+
+    def test_only_loop_repetition_blocks_with_verified_facts(self):
+        # inject10–12: los bucles sin 87 dan una sola vuelta; repetir no está verificado.
+        proposal = propose(EXAMPLE, Assumptions.verified_gd22())
+        self.assertFalse(proposal.ok)
+        self.assertEqual(len(proposal.blockers), 1)
+        self.assertIn("Multi Trigger", proposal.blockers[0].reason)
 
     def test_example_converts_with_verified_keys_only(self):
         proposal = propose(EXAMPLE, self.GD22)
         self.assertTrue(proposal.ok, proposal.blockers)
         objects = [LevelObject.parse(r, i) for i, r in enumerate(proposal.objects)]
         for obj in objects:
-            # Sin 87: en 2.2 un bucle con 87 no se repitió (inject9 M) y sin 87 sí (N).
-            self.assertTrue(set(obj.keys()) <= (ALLOWED_KEYS - {"87"}) | {"139"}, obj.serialize())
+            self.assertTrue(set(obj.keys()) <= ALLOWED_KEYS | {"139"}, obj.serialize())
+        # Todos los triggers del programa (no el Spawn de entrada) llevan 87.
+        self.assertTrue(all(o.get("87") == "1" for o in objects[1:]))
         overrides = [o for o in objects if o.get("139") == "1"]
         self.assertEqual(len(overrides), sum(1 for t in EXAMPLE["triggers"] if t.get("override")))
         self.assertTrue(all(o.object_id == "1817" for o in overrides))
@@ -161,7 +169,16 @@ class TestVerifiedGD22(unittest.TestCase):
         doc["entryGroup"] = 1500
         doc["triggers"][0]["group"] = 1500
         self.assertFalse(propose(doc).ok)          # límite de 2.1
-        self.assertTrue(propose(doc, self.GD22).ok)
+        self.assertTrue(propose(doc, Assumptions.verified_gd22()).ok)
+
+    def test_without_repetition_the_loop_gives_one_pass(self):
+        # Lo observado en inject11: sin repetición, el primer bucle da una vuelta (a = 2).
+        no_repeat = Assumptions.verified_gd22()
+        objects = propose(EXAMPLE, Assumptions.gd22_with_multi_trigger()).objects
+        stripped = [o.replace(",87,1", "") for o in objects]
+        result = simulate_gd(stripped, no_repeat)
+        self.assertEqual(result.items.get(1), 2)
+        self.assertEqual(result.items.get(2), 4)
 
 
 class TestCurrentConverterContract(unittest.TestCase):
