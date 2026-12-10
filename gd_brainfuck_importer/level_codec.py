@@ -34,15 +34,21 @@ class LevelContent:
         return self.editor_data + ";" + self.objects_data
 
 
-def decode_level_k4(encoded: str) -> LevelContent:
-    """Descodifica el k4 de un nivel de Geometry Dash."""
+def decode_k4_text(encoded: str) -> str:
+    """Descodifica el k4 (base64 + gzip) y devuelve el texto sin procesar."""
 
     data = encoded.encode("ascii")
     data += b"=" * (-len(data) % 4)
 
     compressed = base64.urlsafe_b64decode(data)
     decoded = gzip.decompress(compressed)
-    content = decoded.decode("utf-8")
+    return decoded.decode("utf-8")
+
+
+def decode_level_k4(encoded: str) -> LevelContent:
+    """Descodifica el k4 de un nivel de Geometry Dash."""
+
+    content = decode_k4_text(encoded)
 
     # Permitir niveles sin objetos.
     if ";" not in content:

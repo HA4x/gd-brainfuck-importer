@@ -1,95 +1,128 @@
+"""Inspección de solo lectura del k4 de un nivel en un guardado de GD.
 
-from pathlib import Path
-import base64
-import gzip
+Uso:
+    python -m gd_brainfuck_importer.inspect_save [--save RUTA] [--level NOMBRE]
+                                                 [--output RUTA]
+
+Importar este módulo no ejecuta nada: toda la lógica está en funciones.
+"""
+
+from __future__ import annotations
+
+import argparse
 import xml.etree.ElementTree as ET
+from dataclasses import dataclass
+from pathlib import Path
 
+from .level_codec import LevelContent, decode_k4_text, decode_level_k4
+from .level_injector import find_level, get_level_k4
 from .save_manager import decode_save_file
 
-save_path = (
-    Path.home()
-    / "AppData"
-    / "Local"
-    / "GeometryDash"
-    / "CCLocalLevels.dat"
-)
+DEFAULT_LEVEL_NAME = "IMPORTER TEST"
+DEFAULT_OUTPUT = Path("output") / "importer-test-k4-decoded.txt"
 
-xml_data = decode_save_file(save_path)
-root = ET.fromstring(xml_data)
 
-# Buscar el diccionario del nivel IMPORTER TEST.
-level_dict = None
+def default_save_path() -> Path:
+    """Ruta por defecto del guardado (instalación de Windows)."""
+    return (
+        Path.home()
+        / "AppData"
+        / "Local"
+        / "GeometryDash"
+        / "CCLocalLevels.dat"
+    )
 
-for dictionary in root.iter("d"):
-    children = list(dictionary)
 
-    for index in range(len(children) - 1):
-        if (
-            children[index].tag == "k"
-            and children[index].text == "k2"
-            and children[index + 1].text == "IMPORTER TEST"
-        ):
-            level_dict = dictionary
-            break
+@dataclass(frozen=True)
+class LevelInspection:
+    level_name: str
+    k4_size: int
+    decoded_text: str
+    content: LevelContent
 
-    if level_dict is not None:
-        break
 
-if level_dict is None:
-    print("No se encontró el nivel.")
-    raise SystemExit(1)
+def inspect_level(save_path: str | Path, level_name: str) -> LevelInspection:
+    """Lee el guardado y descodifica el k4 del nivel indicado.
 
-# Extraer el valor de k4.
-children = list(level_dict)
-k4_data = None
+    Lanza ValueError si no existe el nivel o no tiene k4.
+    """
+    root = ET.fromstring(decode_save_file(save_path))
+    level = find_level(root, level_name)
 
-for index in range(len(children) - 1):
-    if children[index].tag == "k" and children[index].text == "k4":
-        k4_data = children[index + 1].text
-        break
+    k4_data = get_level_k4(level)
+    if not k4_data:
+        raise ValueError("El nivel no contiene k4")
 
-if not k4_data:
-    print("No se encontró k4.")
-    raise SystemExit(1)
+    return LevelInspection(
+        level_name=level_name,
+        k4_size=len(k4_data),
+        decoded_text=decode_k4_text(k4_data),
+        content=decode_level_k4(k4_data),
+    )
 
-# Decodificar Base64 y GZIP.
-encoded = k4_data.encode("ascii")
-encoded += b"=" * (-len(encoded) % 4)
 
-compressed = base64.urlsafe_b64decode(encoded)
-decoded = gzip.decompress(compressed)
+def format_report(inspection: LevelInspection) -> str:
+    content = inspection.content
+    lines = [
+        "K4 DESCODIFICADO CORRECTAMENTE",
+        "=" * 50,
+        f"Tamaño original: {inspection.k4_size}",
+        f"Tamaño descodificado: {len(inspection.decoded_text.encode('utf-8'))}",
+        f"Tamaño de los datos del editor: {len(content.editor_data)}",
+        f"Objetos existentes: {len(content.objects)}",
+        "",
+        "INICIO DE LOS DATOS DEL EDITOR:",
+        content.editor_data[:500],
+        "",
+        "OBJETOS EXISTENTES:",
+        content.objects_data[:500],
+    ]
+    return "\n".join(lines)
 
-content = decoded.decode("utf-8")
 
-print("K4 DESCODIFICADO CORRECTAMENTE")
-print("=" * 50)
-print("Tamaño original:", len(k4_data))
-print("Tamaño descodificado:", len(decoded))
+def write_decoded(inspection: LevelInspection, output_path: str | Path) -> Path:
+    """Guarda el k4 descodificado en un archivo de texto para analizarlo."""
+    output = Path(output_path)
+    output.parent.mkdir(parents=True, exist_ok=True)
+    output.write_text(inspection.decoded_text, encoding="utf-8")
+    return output
 
-# Separar los datos del editor de los objetos.
-if ";" in content:
-    editor_data, objects_data = content.split(";", 1)
-else:
-    editor_data = content
-    objects_data = ""
 
-objects = [obj for obj in objects_data.split(";") if obj]
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        description="Descodifica el k4 de un nivel de un guardado de GD (solo lectura)"
+    )
+    parser.add_argument(
+        "--save",
+        type=Path,
+        default=None,
+        help="CCLocalLevels.dat (por defecto, la ruta de Windows en AppData)",
+    )
+    parser.add_argument("--level", default=DEFAULT_LEVEL_NAME)
+    parser.add_argument("--output", type=Path, default=DEFAULT_OUTPUT)
+    return parser
 
-print("Tamaño de los datos del editor:", len(editor_data))
-print("Objetos existentes:", len(objects))
 
-print("\nINICIO DE LOS DATOS DEL EDITOR:")
-print(editor_data[:500])
+def main(argv: list[str] | None = None) -> int:
+    args = build_parser().parse_args(argv)
+    save_path = args.save if args.save is not None else default_save_path()
 
-print("\nOBJETOS EXISTENTES:")
-print(objects_data[:500])
+    try:
+        inspection = inspect_level(save_path, args.level)
+    except FileNotFoundError:
+        print(f"No se encontró el guardado: {save_path}")
+        return 1
+    except ValueError as exc:
+        print(f"{exc}.")
+        return 1
 
-# Guardar una copia de lectura para analizarla.
-output_dir = Path("output")
-output_dir.mkdir(exist_ok=True)
+    print(format_report(inspection))
 
-output_file = output_dir / "importer-test-k4-decoded.txt"
-output_file.write_text(content, encoding="utf-8")
+    output = write_decoded(inspection, args.output)
+    print("\nCopia de análisis guardada en:")
+    print(output.resolve())
+    return 0
 
-print("\nCopia de análisis guardada en:")
-print(output_file.resolve())
+
+if __name__ == "__main__":
+    raise SystemExit(main())
