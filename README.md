@@ -14,13 +14,18 @@ Herramienta de escritorio para importar en **Geometry Dash** (`CCLocalLevels.dat
 1. En gd-brainfuck-web escribe el programa (pseudocódigo o Brainfuck directo), pulsa **Compilar**
    y descarga el JSON (`gd-brainfuck-triggers.json`).
 2. Cierra Geometry Dash.
-3. En la app: **Inicio** → abre tu `CCLocalLevels.dat`; **Importar Brainfuck** → abre el JSON →
-   elige un nivel **vacío** (créalo antes en GD) → «Importar en el nivel seleccionado».
-   Guarda la copia validada y, si quieres, sustituye el original (se hace copia de seguridad).
+3. En la app (modo sencillo, el que se abre por defecto), tres pasos:
+   1. **Tu guardado**: lo busca solo; si no, «Elegir…».
+   2. **Tu programa**: «Abrir…» el JSON (o «Pegar»).
+   3. **El nivel**: marca cuáles están vacíos y elige uno (créalo antes en GD si no tienes ninguno).
+
+   Pulsa **Importar en Geometry Dash**. La app comprueba que GD está cerrado, guarda una copia
+   validada, hace copia de seguridad de tu guardado y lo sustituye. **Deshacer** lo deja como estaba.
+   El interruptor **Modo avanzado** muestra las pestañas de siempre (importar niveles, objetos y
+   triggers, biblioteca, herramientas); la app recuerda el último modo usado.
    Por línea de comandos: `python -m gd_brainfuck_importer.dat_cli import-bf --target … --target-slot k_0 --json programa.json --output nuevo.dat`.
 4. Abre GD y juega el nivel: el programa arranca cuando el jugador pasa por su Spawn de entrada
-   (el objeto más a la izquierda). Para ver una celda, pon en el nivel un contador (Item Display)
-   con el Item ID de la celda (celda 0 = item 1 con la configuración por defecto de la web).
+   (el objeto más a la izquierda). Los contadores que añade la app muestran el valor de cada variable.
 
 Probado jugando: sumas, bucles, bucles anidados, desbordamiento de 8 bits e if/else desde
 pseudocódigo (`reports/ESTADO.md`). Límites: `reports/ESTADO.md` → «Límites conocidos».
@@ -53,7 +58,13 @@ Si se instala (`pip install .`), quedan disponibles los comandos `gd-brainfuck-i
 
 Cierra Geometry Dash antes de copiarlo o sustituirlo: el juego reescribe el archivo al salir.
 
-## Flujo seguro
+### Carpeta de la aplicación
+
+Copias de seguridad, copias validadas y ajustes se guardan en `%LOCALAPPDATA%\GD Brainfuck Importer\`
+(Windows) o `~/.local/share/gd-brainfuck-importer/` (Linux). Se puede cambiar con la variable de
+entorno `GD_BF_IMPORTER_HOME`.
+
+## Flujo seguro (modo avanzado)
 
 1. **Inicio → Abrir…** el `CCLocalLevels.dat` (mejor una copia).
 2. Importa lo que quieras en las pestañas. Los cambios se hacen **en memoria**.
@@ -62,7 +73,7 @@ Cierra Geometry Dash antes de copiarlo o sustituirlo: el juego reescribe el arch
    número de objetos esperado. Si algo falla, no se escribe nada.
 4. Prueba ese archivo en el juego (con copia de seguridad hecha).
 5. Solo entonces, **Sustituir original…**: exige confirmación, comprueba que el original no ha cambiado
-   desde que lo abriste (SHA-256) y crea antes una copia de seguridad en `backups/`.
+   desde que lo abriste (SHA-256) y crea antes una copia de seguridad en la carpeta de la aplicación.
 6. **Restaurar copia…** devuelve cualquier copia de seguridad (guardando antes el archivo actual).
 
 ## Línea de comandos (`dat_cli`)
