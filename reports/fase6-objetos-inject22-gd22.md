@@ -65,3 +65,32 @@ Observado (mensajes del usuario):
 **Verificado en GD 2.2: el pincho es el id 8 y apunta hacia arriba sin girar; la clave 6 es el
 giro en grados, positivo = sentido horario (acepta decimales: 22.5, 67.5…). Un pincho en el ángulo θ
 apunta hacia fuera con `6 = 90 − θ`.**
+
+## inject23: las formas de «Crear formas» (preparado, pendiente de instalar)
+
+El usuario pidió la página también en el modo sencillo y más formas («más bloques»). La app
+(commit `f937237`) genera 7 formas solo con piezas ya verificadas: bloque 1, pincho 8 con giro en
+la clave 6 y texto 914. inject23 comprueba en el juego que se ven como en la vista previa.
+
+Script: `reports/scripts/build_inject23.py <base> <salida>`. Usa el código real de la app
+(`shapes.SHAPES`). Las 12 formas van en INJECT7 (k_0) en fila, desde x 1200, con la base en y 480 y
+un número encima. Por debajo, en y ≤ 315, están los triggers; inject22b ocupa x 255–1005.
+Hay 237 objetos.
+
+| Nº | Forma |
+|---|---|
+| 1 | esfera de 24 pinchos, radio 150, círculo de bloques dentro |
+| 2, 3 | círculo de bloques de radio 3: relleno / solo el borde |
+| 4 | plataforma de 6×2 con pinchos encima |
+| 5 | plataforma hueca de 4×3 con pinchos debajo |
+| 6 | 4 pinchos con hueco de 1, sobre bloques |
+| 7 | 3 pinchos hacia abajo, bajo bloques |
+| 8 | escalera que sube, de 4 escalones de 2 de ancho |
+| 9 | escalera que baja, solo los escalones |
+| 10 | pirámide de base 7 con pincho en la cima |
+| 11 | pirámide hueca |
+| 12 | texto «¡Hola!» |
+
+Estado al prepararlo: GD abierto; el guardado = inject22b (`fb1fe829…`, escrito a las 23:09:53).
+Se instala cuando el usuario cierre GD. Antes se guarda la evidencia en
+`output/gd22-despues-inject22b/`, y la base de inject23 es esa evidencia.
