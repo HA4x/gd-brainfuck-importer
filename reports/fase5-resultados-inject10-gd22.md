@@ -219,4 +219,7 @@ inverso no se puede, `trigger_test` exige un nivel vacío.)
 
 Copiado a los dos `CCLocalLevels*.dat` con GD cerrado; antes, el guardado =
 `output/gd22-despues-inject17/` (`9eb18189…` / `76c71b4d…`). `CCGameManager*.dat` sin tocar.
-Observado (mensajes del usuario): pendiente.
+Observado (mensaje del usuario): **«SII, PERFECTO, MARCAN 3 4 7 0 5»** → a 3, b 4, c 7, t 0, K 5.
+
+**Verificado de principio a fin: un programa de gd-brainfuck-web importado con la app
+(`dat_cli import-bf`, el mismo código que la GUI) funciona en GD 2.2.**
