@@ -90,7 +90,8 @@ Verificado con guardados reales de GD 2.1 (Linux + Bottles) y GD 2.2:
 | Que GD 2.1 **cargue** un archivo escrito por esta herramienta | **verificado en el juego** (inject1, 2 y 3) |
 | Importar objetos conservando claves, valores y orden; otros niveles intactos | **verificado en el juego** (inject3 + «Save and Exit», `reports/fase1-comparacion-inject3.md`) |
 | `108`: GD lo renumera al guardar (identificador por nivel) | observado en el juego; significado exacto en hipótesis |
-| Significado de 6, 4/5, 32, 21/22, 41/43, 57, 20/61, 24/25… | **hipótesis**: prueba preparada (inject4) |
+| `57` grupos (bloques y triggers) | **verificado en el editor** (inject5, inject6) |
+| Significado de 6, 4/5, 32, 21/22, 41/43, 20/61, 24/25… | **hipótesis**: valores conservados (inject4), significado sin observar |
 | `71` segundo grupo | **hipótesis** con evidencia estadística fuerte (`reports/fase4-triggers-analisis.md`) |
 | Pulse (1006): 51 es grupo solo con `52=1` (si no, canal de color) | **hipótesis** con evidencia fuerte |
 | GD conserva Toggle, Move, Spawn, Pickup y Count escritos por el importador | **verificado en el juego** (inject5) |

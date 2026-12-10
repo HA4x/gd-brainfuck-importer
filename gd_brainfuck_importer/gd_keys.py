@@ -47,9 +47,9 @@ KEYS: dict[str, KeyInfo] = {
                 "presente en todos los objetos; coincide con la colocación"),
         KeyInfo("3", "posición Y", OBSERVED,
                 "presente en todos los objetos; coincide con la colocación"),
-        KeyInfo("57", "grupos del objeto (lista separada por '.')", HYPOTHESIS,
-                "inject5 (GD 2.1): Edit Group del Toggle T7 muestra «Group ID 3» (57=3); en los bloques "
-                "la lectura fue «sin grupo» pese a que GD conservó 57 al guardar: pendiente"),
+        KeyInfo("57", "grupos del objeto (lista separada por '.')", EDITOR,
+                "Edit Group en GD 2.1: Toggle T7 «Group ID 3» (inject5); bloque A «Group ID 1» y su "
+                "etiqueta de texto sin grupo (inject6); GD conserva 57 al reescribir (inject3–5)"),
         KeyInfo("51", "grupo objetivo de un trigger", EDITOR,
                 "inject5 (GD 2.1): «Group ID» en Toggle y Spawn, «Target Group ID» en Move, «Target ID» en "
                 "Count; efecto al jugar sin verificar"),
