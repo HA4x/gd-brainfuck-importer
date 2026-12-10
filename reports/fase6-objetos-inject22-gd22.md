@@ -56,4 +56,12 @@ Script: `reports/scripts/build_inject22b.py`. Base: `output/gd22-despues-inject2
 
 Archivo: `output/CCLocalLevels_22_inject22b.dat` (`fb1fe829…`), instalado con GD cerrado tras
 comprobar que el guardado = evidencia. Solo cambian k_0 y k_51.
-Observado (mensajes del usuario): pendiente.
+Observado (mensajes del usuario):
+
+- Captura del editor «Captura de pantalla 2026-12-10 231158»: fila GIRO → 0 arriba, 90 derecha,
+  180 abajo, 270 izquierda. Esfera A: 16 pinchos hacia fuera, anillo limpio alrededor del bloque.
+  Esfera B: 8 pinchos hacia fuera, montados sobre el bloque (radio 30 es poco: parece una estrella).
+
+**Verificado en GD 2.2: el pincho es el id 8 y apunta hacia arriba sin girar; la clave 6 es el
+giro en grados, positivo = sentido horario (acepta decimales: 22.5, 67.5…). Un pincho en el ángulo θ
+apunta hacia fuera con `6 = 90 − θ`.**
