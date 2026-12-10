@@ -137,6 +137,31 @@ class TestTriggerTest(unittest.TestCase):
         self.assertNotIn("20", {o.get("80") for o in prog})
         self.assertFalse(any(o.get("87") for o in objects))
 
+    def test_inject11_two_programs_do_not_share_items_or_groups(self):
+        from gd_brainfuck_importer.bf_proposal import Assumptions, simulate_gd
+        cases = trigger_test.CASES_V6
+        fast, slow = list(cases[0].objects), list(cases[1].objects)
+        gd22 = Assumptions.verified_gd22()
+        r1, r2 = simulate_gd(fast, gd22), simulate_gd(slow, gd22)
+        self.assertEqual({k: r1.items.get(k, 0) for k in (1, 2, 3, 4)}, {1: 3, 2: 4, 3: 7, 4: 0})
+        self.assertEqual({k: r2.items.get(k, 0) for k in (31, 32, 33, 34)}, {31: 3, 32: 4, 33: 7, 34: 0})
+
+        def refs(raws):
+            objs = [LevelObject.parse(r) for r in raws]
+            return ({g for o in objs for g in o.groups} | {int(o.get("51")) for o in objs if o.get("51")},
+                    {o.get("80") for o in objs if o.get("80")})
+        (g1, i1), (g2, i2) = refs(fast), refs(slow)
+        self.assertFalse(g1 & g2)
+        self.assertFalse(i1 & i2)
+        # El lento tiene los mismos triggers con retardos × 5.
+        delays = lambda raws: sorted(float(LevelObject.parse(r).get("63")) for r in raws if LevelObject.parse(r).get("63"))
+        self.assertEqual([round(d * 5, 6) for d in delays(fast)], delays(slow))
+        objects = [LevelObject.parse(r, i) for i, r in enumerate(trigger_test.all_objects(cases))]
+        positions = [(o.x, o.y) for o in objects]
+        self.assertEqual(len(positions), len(set(positions)))
+        checks = [LevelObject.parse(r) for c in cases[2:] for r in c.objects]
+        self.assertFalse((g1 | g2) & {g for o in checks for g in o.groups})
+
     def test_suite_option(self):
         with tempfile.TemporaryDirectory() as tmp:
             tmp = Path(tmp)

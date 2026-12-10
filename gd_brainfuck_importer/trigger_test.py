@@ -316,12 +316,73 @@ def brainfuck_cases() -> tuple[TriggerCase, ...]:
     )
 
 
+# --------------------------------------------------------------------------
+# inject11 (GD 2.2): diagnóstico del fallo de inject10
+# --------------------------------------------------------------------------
+# En inject10 solo b = 4 fue correcto: compatible con que el primer bucle
+# (a → c, tmp) se detuvo o no salió. Dos copias del programa a la vez:
+#   1. tick 0.02 s (como inject10), items 1–4 y grupos 1–21, con comprobaciones
+#      de cuántas vueltas dio el primer bucle (a = 0/1/2, c = 3, tmp = 3);
+#   2. tick 0.1 s (retardos × 5, como el bucle de inject9 N que funcionó),
+#      items 31–34 y grupos 41–61, con las comprobaciones finales.
+def remap_document(document: dict, item_offset: int, group_offset: int, delay_factor: float) -> dict:
+    """Copia del JSON de la web con items, grupos y retardos desplazados (para dos programas a la vez)."""
+    import copy
+    doc = copy.deepcopy(document)
+    doc["entryGroup"] += group_offset
+    for cell in doc.get("items", []):
+        cell["item"] += item_offset
+    for group in doc.get("groups", []):
+        group["id"] += group_offset
+    for t in doc["triggers"]:
+        t["group"] += group_offset
+        if "item" in t:
+            t["item"] += item_offset
+        if t["type"] == "Spawn":
+            t["target"] += group_offset
+            if t.get("delay"):
+                t["delay"] = round(t["delay"] * delay_factor, 6)
+        if t["type"] == "Count" and t.get("spawn") is not None:
+            t["spawn"] += group_offset
+    return doc
+
+
+def diagnostic_cases() -> tuple[TriggerCase, ...]:
+    import json
+    from .bf_proposal import Assumptions, propose
+    document = json.loads(EXAMPLE_JSON.read_text(encoding="utf-8"))
+    fast = propose(document, Assumptions.verified_gd22())
+    slow = propose(remap_document(document, 30, 40, 5), Assumptions.verified_gd22(),
+                   y=375, entry_x=75)
+    for proposal in (fast, slow):
+        if not proposal.ok:
+            raise ValueError(f"la propuesta tiene bloqueos: {proposal.blockers}")
+    return (
+        TriggerCase("PROG1", "programa c = a + b, tick 0.02 s (como inject10), items 1–4, grupos 1–21",
+                    tuple(fast.objects), "Nada visible."),
+        TriggerCase("PROG2", "el mismo programa con tick 0.1 s (retardos × 5), items 31–34, grupos 41–61",
+                    tuple(slow.objects), "Nada visible."),
+        _check_case("a0", 2400, 1, 0, None, 1, "programa 1: a = 0 (el primer bucle dio 3 vueltas)", "?"),
+        _check_case("a1", 2700, 1, 1, None, 2, "programa 1: a = 1 (2 vueltas)", "?"),
+        _check_case("a2", 3000, 1, 2, None, 3, "programa 1: a = 2 (1 vuelta)", "?"),
+        _check_case("c3", 3300, 3, 3, None, 4, "programa 1: c = 3", "?"),
+        _check_case("t3", 3600, 4, 3, None, 5, "programa 1: tmp = 3", "?"),
+        _check_case("A", 3900, 31, 3, None, 6, "programa 2 (lento): a = 3", "desaparece"),
+        _check_case("B", 4200, 32, 4, None, 7, "programa 2: b = 4", "desaparece"),
+        _check_case("C", 4500, 33, 7, None, 8, "programa 2: c = 7", "desaparece"),
+        _check_case("T", 4800, 34, 0, None, 9, "programa 2: tmp = 0", "desaparece"),
+        _check_case("Z", 5100, 20, 0, None, 10, "control: item 20 (nadie lo usa) = 0", "desaparece"),
+    )
+
+
 SUITES = {"inject5": CASES, "inject6": CASES_V2, "inject8": CASES_V3, "inject9": CASES_V4}
 try:
     CASES_V5 = brainfuck_cases()
     SUITES["inject10"] = CASES_V5
-except (OSError, ValueError):  # sin el ejemplo de la web no hay batería inject10
-    CASES_V5 = ()
+    CASES_V6 = diagnostic_cases()
+    SUITES["inject11"] = CASES_V6
+except (OSError, ValueError):  # sin el ejemplo de la web no hay baterías inject10/11
+    CASES_V5 = CASES_V6 = ()
 
 
 def all_objects(cases: tuple[TriggerCase, ...] = CASES) -> list[str]:
