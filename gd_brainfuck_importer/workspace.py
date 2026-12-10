@@ -58,15 +58,17 @@ class BrainfuckConversion:
     notes: list[str]
 
 
-def brainfuck_conversion(document: dict[str, Any], spacing: int = 30) -> BrainfuckConversion:
+def brainfuck_conversion(document: dict[str, Any], spacing: int = 30,
+                         counters: bool = True) -> BrainfuckConversion:
     """Traduce el JSON de gd-brainfuck-web con lo verificado JUGANDO en GD 2.2.
 
     Usa bf_proposal con Assumptions.verified_gd22_loops() (inject17: c = a + b correcto).
     Si el programa no se puede traducir con garantías, lanza InputFormatError con los motivos
-    (nunca devuelve un programa a medias).
+    (nunca devuelve un programa a medias). Con `counters`, añade un contador con etiqueta por
+    variable (bf_proposal.counter_cells) después de la fila de triggers.
     """
     from .bf_proposal import Assumptions, propose
-    proposal = propose(document, Assumptions.verified_gd22_loops(), step=spacing)
+    proposal = propose(document, Assumptions.verified_gd22_loops(), step=spacing, value_counters=counters)
     if not proposal.ok:
         reasons = "\n".join(f"- {'trigger ' + str(b.trigger_id) + ': ' if b.trigger_id is not None else ''}"
                             f"{b.reason}" for b in proposal.blockers)
@@ -77,16 +79,18 @@ def brainfuck_conversion(document: dict[str, Any], spacing: int = 30) -> Brainfu
     return BrainfuckConversion(objects, list(proposal.notes))
 
 
-def brainfuck_objects(document: dict[str, Any], columns: int = 10, spacing: int = 30) -> list[LevelObject]:
+def brainfuck_objects(document: dict[str, Any], columns: int = 10, spacing: int = 30,
+                      counters: bool = True) -> list[LevelObject]:
     """Objetos GD del programa (ver brainfuck_conversion). `columns` se ignora: los triggers van
     en una sola fila en el orden del programa (se mantiene por compatibilidad)."""
-    return brainfuck_conversion(document, spacing=spacing).objects
+    return brainfuck_conversion(document, spacing=spacing, counters=counters).objects
 
 
 BRAINFUCK_CONVERTER_NOTE = (
     "Conversor verificado jugando en GD 2.2 (programa c = a + b, inject17). El programa empieza "
     "cuando el jugador pasa por su Spawn de entrada (el objeto más a la izquierda) y tarda unas "
-    "décimas de segundo por vuelta de bucle. Los items (80) no se renumeran: si el nivel de "
+    "décimas de segundo por vuelta de bucle. Después de los triggers se añade un contador "
+    "por variable para ver su valor (desactivable). Los items (80) no se renumeran: si el nivel de "
     "destino ya usa los mismos items, se mezclarán; usa un nivel vacío o sin contadores."
 )
 

@@ -251,6 +251,24 @@ class TestVerifiedLoopsGD22(unittest.TestCase):
                 self.assertEqual([(o.object_id, o.get("63")) for o in trampoline], [("1268", "0.02")])
         self.assertEqual(checked, 3)
 
+    def test_counter_cells(self):
+        from gd_brainfuck_importer.bf_proposal import counter_cells
+        doc = {"items": [{"cell": 0, "item": 1, "name": "x"}, {"cell": 1, "item": 2, "name": "tmp0"},
+                         {"cell": 5, "item": 6, "name": "ctl0"}, {"cell": 2, "item": 3, "name": "c2"}],
+               "groups": [{"id": 9, "note": "Salida: Item Display del Item 2"}]}
+        # Variables con nombre y c<n>; tmp/ctl solo si son salida.
+        self.assertEqual(counter_cells(doc), [(1, "x"), (2, "tmp0"), (3, "c2")])
+        many = {"items": [{"cell": i, "item": i + 1, "name": f"c{i}"} for i in range(40)], "groups": []}
+        self.assertEqual(len(counter_cells(many)), 16)
+
+    def test_counters_do_not_change_the_program(self):
+        bare = propose(EXAMPLE, self.A)
+        full = propose(EXAMPLE, self.A, value_counters=True)
+        self.assertEqual(full.objects[:len(bare.objects)], bare.objects)
+        extra = [LevelObject.parse(o) for o in full.objects[len(bare.objects):]]
+        self.assertEqual([o.object_id for o in extra], ["1615", "914"] * 3)
+        self.assertFalse(any(o.groups for o in extra))
+
     def test_simulator_reproduces_inject16_and_inject17(self):
         from dataclasses import replace
         from gd_brainfuck_importer import trigger_test

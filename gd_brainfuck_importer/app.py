@@ -503,6 +503,9 @@ class BrainfuckTab(ttk.Frame):
         ):
             ttk.Button(buttons, text=text, command=command).pack(side="left", padx=2)
 
+        self.counters = tk.BooleanVar(value=True)
+        ttk.Checkbutton(self, text="Añadir contadores con el valor de cada variable (después de los triggers)",
+                        variable=self.counters).pack(anchor="w", pady=(6, 0))
         self.position = PositionPanel(self, app, title="Importar en un nivel de Geometry Dash")
         self.position.pack(fill="x", pady=6)
         row = ttk.Frame(self)
@@ -550,7 +553,7 @@ class BrainfuckTab(ttk.Frame):
         if not self._need_data("Conversión"):
             return
         try:
-            conversion = brainfuck_conversion(self.app.data)
+            conversion = brainfuck_conversion(self.app.data, counters=self.counters.get())
             self.objects = conversion.objects
             output = ["OBJETOS CONVERTIDOS", "=" * 50, ""]
             output += [f"Objeto {i}: {object_label(o.object_id)} · {o.serialize()}"
@@ -569,7 +572,7 @@ class BrainfuckTab(ttk.Frame):
         if not self._need_data("Generar nivel"):
             return
         try:
-            level_content = ";".join(o.serialize() for o in brainfuck_objects(self.app.data))
+            level_content = ";".join(o.serialize() for o in brainfuck_objects(self.app.data, counters=self.counters.get()))
             path = filedialog.asksaveasfilename(
                 title="Guardar contenido del nivel", defaultextension=".txt",
                 initialfile="gd-level-objects.txt", filetypes=[("Archivo de texto", "*.txt")],
@@ -607,7 +610,7 @@ class BrainfuckTab(ttk.Frame):
         if not ws or not self._need_data("Importar"):
             return
         try:
-            objects = brainfuck_objects(self.app.data)
+            objects = brainfuck_objects(self.app.data, counters=self.counters.get())
             slot = self.position.slot()
             plan = ws.plan_objects(objects, [o.index for o in objects], slot,
                                    self.position.options(include_dependencies=False))

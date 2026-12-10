@@ -263,9 +263,14 @@ class TestWorkspace(TempDirTest):
     def test_brainfuck_flow(self):
         target_path = self.save("CCLocalLevels.dat", {"DESTINO": C})
         document = load_brainfuck_document(EXAMPLE_JSON)
-        objects = brainfuck_objects(document)
+        bare = brainfuck_objects(document, counters=False)
         # Spawn de entrada + triggers + una salida diferida por bucle con salida (3).
-        self.assertEqual(len(objects), len(document["triggers"]) + 4)
+        self.assertEqual(len(bare), len(document["triggers"]) + 4)
+        objects = brainfuck_objects(document)
+        counters = [o for o in objects if o.object_id == "1615"]
+        self.assertEqual([o.get("80") for o in counters], ["1", "2", "3"])   # a, b, c (sin tmp0)
+        last_trigger = max(float(o.x) for o in bare)
+        self.assertTrue(all(float(o.x) > last_trigger for o in counters))
         from gd_brainfuck_importer.bf_proposal import Assumptions, simulate_gd
         result = simulate_gd([o.serialize() for o in objects], Assumptions.verified_gd22_loops())
         self.assertEqual([result.items.get(i, 0) for i in (1, 2, 3, 4)], [3, 4, 7, 0])

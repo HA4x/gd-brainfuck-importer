@@ -108,7 +108,14 @@ class TestDatCli(unittest.TestCase):
         self.assertIn("verificado jugando en GD 2.2", out)
         self.assertIn("salida(s) de bucle", out)
         written = SaveFile.load(output).level("k_0").content().objects
-        self.assertEqual(len(written), 55)   # Spawn de entrada + 51 triggers + 3 salidas diferidas
+        # Spawn de entrada + 51 triggers + 3 salidas diferidas + contador y etiqueta de a, b, c.
+        self.assertEqual(len(written), 61)
+        self.assertIn("3 contador(es)", out)
+        bare = self.tmp / "bf-sin.dat"
+        code, out = self.run_cli("import-bf", "--target", self.target, "--target-slot", "k_0",
+                                 "--json", EXAMPLE_JSON, "--no-counters", "--output", bare)
+        self.assertEqual(code, 0, out)
+        self.assertEqual(len(SaveFile.load(bare).level("k_0").content().objects), 55)
 
     def test_check(self):
         code, out = self.run_cli("check", self.target)

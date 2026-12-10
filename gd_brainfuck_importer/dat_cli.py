@@ -188,7 +188,7 @@ def cmd_import_objects(args) -> int:
 
 def cmd_import_bf(args) -> int:
     document = load_brainfuck_document(args.json)
-    conversion = brainfuck_conversion(document, spacing=args.spacing)
+    conversion = brainfuck_conversion(document, spacing=args.spacing, counters=not args.no_counters)
     objects = conversion.objects
     print(f"Triggers del programa: {len(document['triggers'])} · objetos generados: {len(objects)}")
     for note in conversion.notes:
@@ -280,6 +280,8 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--json", type=Path, required=True)
     p.add_argument("--columns", type=int, default=10, help="sin efecto (se mantiene por compatibilidad)")
     p.add_argument("--spacing", type=int, default=30, help="separación en X entre triggers")
+    p.add_argument("--no-counters", action="store_true",
+                   help="no añadir contadores (Item Display) de las variables")
     object_args(p)
     p.set_defaults(func=cmd_import_bf, no_deps=True)
 

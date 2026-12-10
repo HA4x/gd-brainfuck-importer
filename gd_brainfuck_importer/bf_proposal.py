@@ -205,6 +205,39 @@ def _pairs(*items: Any) -> str:
     return ",".join(str(i) for i in items)
 
 
+COUNTER, TEXT = "1615", "914"
+COUNTER_SPACING = 60
+MAX_COUNTERS = 16
+_HIDDEN_CELL = __import__("re").compile(r"^(tmp|ctl)\d+$")
+_OUTPUT_NOTE = __import__("re").compile(r"Salida: Item Display del Item (\d+)")
+
+
+def counter_cells(document: dict[str, Any]) -> list[tuple[int, str]]:
+    """Celdas que merece la pena mostrar: (item, etiqueta).
+
+    - Las variables con nombre del programa (en Brainfuck directo, c0, c1…); se omiten las
+      celdas auxiliares del compilador de la web (tmp*, ctl*).
+    - Las celdas que el JSON marca como salida («.»). OJO: la web no deja rastro de un «.» que
+      sea la última instrucción (su grupo no tiene triggers y no se exporta), por eso se
+      muestran también las variables.
+    Como mucho MAX_COUNTERS, en orden de item.
+    """
+    names = {i["item"]: str(i.get("name") or f"c{i.get('cell', '')}") for i in document.get("items", [])
+             if isinstance(i.get("item"), int)}
+    chosen = {item for item, name in names.items() if not _HIDDEN_CELL.match(name)}
+    for g in document.get("groups", []):
+        m = _OUTPUT_NOTE.search(str(g.get("note") or ""))
+        if m:
+            chosen.add(int(m.group(1)))
+    return [(item, names.get(item, f"item {item}")) for item in sorted(chosen)[:MAX_COUNTERS]]
+
+
+def _label(x: str, y: str, text: str) -> str:
+    import base64
+    encoded = base64.urlsafe_b64encode(text.encode("utf-8")).decode("ascii")
+    return _pairs(1, TEXT, 2, x, 3, y, 31, encoded)
+
+
 def defer_loop_exits(document: dict[str, Any], delay: float = 0.02,
                      reorder_only: bool = False) -> dict[str, Any]:
     """Copia del JSON con cada salida de bucle evaluada primero y lanzada con retardo.
@@ -251,8 +284,12 @@ def defer_loop_exits(document: dict[str, Any], delay: float = 0.02,
 
 def propose(document: dict[str, Any], assumptions: Assumptions = Assumptions(),
             start_x: float = 105.0, y: float = 315.0, step: float = 30.0,
-            entry_x: float = 45.0) -> Proposal:
-    """Objetos GD propuestos. Con bloqueos no devuelve objetos (nunca algo a medias)."""
+            entry_x: float = 45.0, value_counters: bool = False) -> Proposal:
+    """Objetos GD propuestos. Con bloqueos no devuelve objetos (nunca algo a medias).
+
+    value_counters: añade un contador (1615, verificado jugando en inject16) con su etiqueta por
+    cada celda que interesa ver (ver counter_cells), en una fila después de los triggers.
+    """
     errors = validate_document(document, assumptions.max_group)
     if errors:
         return Proposal([], [Blocker(None, e) for e in errors])
@@ -323,6 +360,17 @@ def propose(document: dict[str, Any], assumptions: Assumptions = Assumptions(),
         objects.append(_pairs(*head, *body))
     if blockers:
         return Proposal([], blockers, notes)
+    if value_counters:
+        cells = counter_cells(document)
+        if cells:
+            last_x = start_x + (len(triggers) - 1) * step   # último trigger de la fila
+            x0 = last_x + 150
+            for i, (item, label) in enumerate(cells):
+                x = format_number(x0 + COUNTER_SPACING * i)
+                objects.append(_pairs(1, COUNTER, 2, x, 3, format_number(y - 150), 80, item))
+                objects.append(_label(x, format_number(y - 90), label))
+            notes.append(f"{len(cells)} contador(es) a partir de x={format_number(x0)}: "
+                         + ", ".join(f"{label} (item {item})" for item, label in cells))
     return Proposal(objects, [], notes)
 
 
