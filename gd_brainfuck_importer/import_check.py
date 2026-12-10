@@ -1,5 +1,6 @@
 """Prueba de importación de varios objetos y comparación con la evidencia de GD.
 
+
 Idea de la prueba: no se inventa ningún objeto. Se toman objetos REALES de
 un nivel creado con Geometry Dash (uno por cada propiedad que se quiere
 comprobar), se copian tal cual a un nivel de prueba y solo se cambia su
