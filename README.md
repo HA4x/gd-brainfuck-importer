@@ -1,12 +1,128 @@
 # gd-brainfuck-importer
 
-Herramienta de escritorio para importar a **Geometry Dash** los triggers generados desde **gd-brainfuck-triggers**.
+Herramienta de escritorio para importar en **Geometry Dash** (`CCLocalLevels.dat`):
 
-## Web de compilación y simulación
-Genera y prueba primero tu lógica (pseudocódigo o Brainfuck) y los triggers en:
-https://ha4x.github.io/gd-brainfuck-triggers/
+- programas generados con **gd-brainfuck-web** ([ha4x.github.io/gd-brainfuck-triggers](https://ha4x.github.io/gd-brainfuck-triggers/));
+- **niveles completos** de otro guardado;
+- **objetos**, **triggers** y **grupos** de un nivel a otro, con sus dependencias.
 
-## Descargas (Windows / Linux)
-Los binarios empaquetados (`.exe` y `AppImage`) se publicarán en la pestaña **Releases** de este repositorio.
+> El guardado original **nunca** se modifica sin tu confirmación. Cada importación se guarda primero
+> en un **archivo nuevo**, que se vuelve a leer y se valida antes de darlo por bueno.
 
-> Nota: Haz siempre pruebas primero en un nivel vacío de respaldo antes de modificar niveles importantes.
+## Requisitos
+
+- Python 3.10 o superior. No hace falta ningún paquete de PyPI (ver `requirements.txt`).
+- Para la interfaz gráfica, `tkinter`. En Debian/Ubuntu/Linux Mint: `sudo apt install python3-tk`.
+
+## Ejecutar
+
+```bash
+# Interfaz gráfica
+python3 -m gd_brainfuck_importer.app
+
+# Herramientas de línea de comandos para guardados
+python3 -m gd_brainfuck_importer.dat_cli --help
+
+# Conversor clásico JSON → texto de objetos (sin cambios)
+python3 -m gd_brainfuck_importer examples/gd-brainfuck-triggers.json
+```
+
+Si se instala (`pip install .`), quedan disponibles los comandos `gd-brainfuck-importer-gui`,
+`gd-brainfuck-dat` y `gd-brainfuck-importer`.
+
+### Dónde está el guardado
+
+- Windows: `%LOCALAPPDATA%\GeometryDash\CCLocalLevels.dat`
+- Linux con Wine/Bottles/Proton: `<prefijo>/drive_c/users/<usuario>/AppData/Local/GeometryDash/`
+
+Cierra Geometry Dash antes de copiarlo o sustituirlo: el juego reescribe el archivo al salir.
+
+## Flujo seguro
+
+1. **Inicio → Abrir…** el `CCLocalLevels.dat` (mejor una copia).
+2. Importa lo que quieras en las pestañas. Los cambios se hacen **en memoria**.
+3. **Guardar cambios como…** crea un archivo **nuevo** y lo valida:
+   formato nativo, slots `k_0…k_N` consecutivos, todos los niveles originales presentes e idénticos,
+   número de objetos esperado. Si algo falla, no se escribe nada.
+4. Prueba ese archivo en el juego (con copia de seguridad hecha).
+5. Solo entonces, **Sustituir original…**: exige confirmación, comprueba que el original no ha cambiado
+   desde que lo abriste (SHA-256) y crea antes una copia de seguridad en `backups/`.
+6. **Restaurar copia…** devuelve cualquier copia de seguridad (guardando antes el archivo actual).
+
+## Línea de comandos (`dat_cli`)
+
+```bash
+M="python3 -m gd_brainfuck_importer.dat_cli"
+$M info CCLocalLevels.dat                       # formato, versión, niveles y objetos
+$M level CCLocalLevels.dat --slot k_0           # metadatos y tipos de objetos
+$M check archivo.dat                            # ¿se lee entero y es formato nativo?
+
+$M import-levels  --target CCLocalLevels.dat --source otro.dat --slots k_0,k_3 \
+                  --on-duplicate copia --output output/nuevo.dat
+$M import-objects --target CCLocalLevels.dat --target-slot k_0 \
+                  --source otro.dat --source-slot k_2 --select triggers \
+                  --position after --output output/nuevo.dat      # --dry-run para ver el plan
+$M import-bf      --target CCLocalLevels.dat --target-slot k_0 \
+                  --json programa.json --position at --x 165 --y 15 --output output/nuevo.dat
+
+$M backup CCLocalLevels.dat --dir backups
+$M restore backups/CCLocalLevels.<fecha>.dat --to CCLocalLevels.dat
+$M replace-original --copy output/nuevo.dat --original CCLocalLevels.dat \
+                    --expected-sha <SHA-256 del original> --confirm
+```
+
+Selecciones de objetos: `all`, `triggers`, `group:N`, `id:N`, `indices:0,1,2`.
+Posición: `keep` (igual que en el origen), `offset` (dx, dy), `at` (esquina en x, y), `after` (detrás del último objeto).
+
+## Qué está verificado y qué no
+
+Verificado con guardados reales de GD 2.1 (Linux + Bottles) y GD 2.2:
+
+| Aspecto | Estado |
+|---|---|
+| Cifrado y compresión del guardado: XML → gzip → base64 urlsafe con `=` → XOR 11 | verificado |
+| Cabecera `<?xml version="1.0"?>`; sin cambios, el XML se reescribe **idéntico byte a byte** | verificado |
+| Estructura `LLM_01` → `k_0…k_N` (consecutivos), nivel nuevo en `k_0` | verificado |
+| Nombres de nivel repetidos y niveles sin `k4` (se identifican por slot) | verificado |
+| `k4`: base64 con `=` + gzip; `datos_editor;obj;obj;` (nivel vacío: `datos_editor;`) | verificado |
+| Claves de objeto `1` (ID), `2` (X), `3` (Y) | verificado |
+| Que GD 2.1 **cargue** un archivo escrito por esta herramienta | **pendiente**: prueba manual en el juego |
+| `57` grupos, `51`/`71` grupo objetivo, `80` item, nombres de triggers | **hipótesis** |
+| Claves que genera el conversor gd-brainfuck (Pickup/Spawn/Count) | **hipótesis**: Fase 1 |
+| Guardados de macOS (AES), archivos `.gmd` | no soportados |
+
+Consecuencias:
+
+- Los objetos se copian con su **texto exacto**: coordenadas, escala, rotación, grupos, canales y
+  cualquier otra propiedad se conservan, aunque no se entiendan.
+- Las dependencias (un trigger que apunta a un grupo) y los conflictos de grupos se **detectan** con las
+  claves en hipótesis y se muestran como avisos. El **remapeo de grupos** es opcional y está marcado
+  como no verificado.
+- El conversor de gd-brainfuck todavía no asigna grupos (`57`) a los triggers: el programa importado
+  puede no funcionar en el juego hasta completar la Fase 1 (ver `reference/` y `ref_analysis`).
+- Los canales de color de un nivel viven en sus datos de editor y **no** se copian al importar objetos
+  en otro nivel.
+
+## Pruebas
+
+```bash
+python3 -m unittest
+GD_SAVE_PATH=/ruta/a/una/copia/CCLocalLevels.dat python3 -m unittest   # pruebas opcionales con un guardado real (solo lectura)
+```
+
+## Estructura
+
+| Módulo | Función |
+|---|---|
+| `save_format` | detección, descifrado/cifrado y (des)compresión del `.dat` |
+| `save_file` | modelo del guardado: niveles por slot, metadatos, serialización fiel |
+| `level_codec` | contenido `k4` de un nivel |
+| `level_objects` / `gd_keys` | objetos con su texto original; claves y su evidencia |
+| `group_refs` | referencias por grupo, dependencias, conflictos, remapeo |
+| `object_importer` | selección, plan e inserción de objetos/triggers |
+| `level_merger` | importación de niveles completos y duplicados |
+| `safe_io` | copias de seguridad, validación, escritura atómica, sustitución |
+| `workspace` | sesión común a la GUI y la CLI |
+| `app` / `dat_cli` | interfaz gráfica / línea de comandos |
+| `converter`, `gd_objects`, `level_builder`, `json_loader`, `cli` | conversor gd-brainfuck (sin cambios) |
+| `inspect_save`, `ref_analysis`, `level_injector`, `save_manager` | herramientas anteriores (compatibles) |

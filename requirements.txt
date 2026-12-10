@@ -1,0 +1,8 @@
+# GD Brainfuck Importer no necesita paquetes de PyPI: solo la biblioteca
+# estándar de Python 3.10 o superior.
+#
+# La interfaz gráfica usa tkinter, que en algunas distribuciones de Linux
+# se instala aparte con el gestor del sistema (no con pip):
+#   Debian / Ubuntu / Linux Mint:  sudo apt install python3-tk
+#   Fedora:                        sudo dnf install python3-tkinter
+#   Arch:                          sudo pacman -S tk
