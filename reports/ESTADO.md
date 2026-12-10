@@ -23,9 +23,13 @@
 > ejemplo de la web; en simulación, mismo resultado que la web). Siguiente: un programa Brainfuck
 > real en el juego.
 >
-> **Guardado activo:** inject9 tal como lo dejó GD (`bacb1831…`; secundario `5c7634e8…`).
-> Restaurar desde `output/gd22-antes-inject9/` (`bce54a33…`) con autorización.
-> `CCGameManager*.dat` nunca se tocan.
+> **inject10 (`reports/fase5-resultados-inject10-gd22.md`):** primer programa Brainfuck (c = a + b)
+> en el juego: **falla** (solo b = 4 correcto; control positivo). El archivo es correcto; el fallo
+> está en la ejecución. Diagnóstico preparado: `output/CCLocalLevels_22_inject11.dat` (`a877fb4f…`).
+>
+> **Guardado activo:** inject10 tal como lo dejó GD (`ee2ef2ce…`, guardado en
+> `output/gd22-despues-inject10/`; secundario `471b577c…`). Copia para restaurar:
+> `output/gd22-antes-inject10/` (`bce54a33…`). `CCGameManager*.dat` nunca se tocan.
 
 ## Verificado en el juego (GD 2.1, Linux + Bottles)
 
