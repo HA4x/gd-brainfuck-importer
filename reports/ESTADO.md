@@ -1,5 +1,44 @@
 # Estado del proyecto
 
+Última actualización: 2026-12-10 (tarde) · Rama `audit-and-hardening` (commits locales, sin push).
+
+## Estado actual: el importador de programas funciona en GD 2.2
+
+**Verificado jugando** (GD 2.2, Steam, Windows 11): un programa hecho en gd-brainfuck-web
+(Brainfuck directo o pseudocódigo), exportado a JSON e importado con la app o con
+`dat_cli import-bf`, se ejecuta bien en el juego al pasar el jugador por su Spawn de entrada.
+
+| Prueba | Qué | Resultado |
+|---|---|---|
+| inject17 | c = a + b con la corrección de bucles (con y sin 8 bits) | 3, 4, 7, 0 |
+| inject18 | el ejemplo de la web importado con la app, de principio a fin | 3, 4, 7, 0 |
+| inject19 | multiplicación con bucles anidados, desbordamiento 8 bits (−1 → 255, 260 → 4), if/else desde pseudocódigo; los tres en el mismo nivel | 0 0 12 · 255 4 · 1 7 |
+
+Hechos de GD 2.2 en los que se basa el conversor (`Assumptions.verified_gd22_loops()`), todos
+verificados jugando: Pickup (+/−, Override 139), Spawn con retardo (63), Instant Count con modos
+(88: sin = igual, 1 = mayor, 2 = menor) y Activate Group (56), Multi Trigger (87) para repetir,
+contador 1615 con 80 = item, y **el Instant Count ejecuta su grupo en el acto** (inject16/17): por
+eso cada salida de bucle se evalúa primero y se lanza con 0.02 s de retardo (`defer_loop_exits`).
+Detalle y evidencias: `reports/fase5-resultados-inject10-gd22.md`.
+
+**Guardado activo de GD:** inject19 tal como lo dejó GD (`output/gd22-despues-inject19/`,
+`8ba3b619…`). Solo el nivel «INJECT7» (k_0) tiene objetos de prueba; los otros 95 niveles son
+los del usuario sin cambios. Copia limpia para restaurar: `output/gd22-antes-inject10/`
+(`bce54a33…`; INJECT7 vacío). Copia original de Windows: `output/gd22-windows-original/`.
+
+### Límites conocidos
+
+- Los items (`80`) del programa no se renumeran: la app avisa si coinciden con los del nivel de
+  destino. Usar un nivel vacío o sin contadores.
+- `.` (salida): la web deja solo un Spawn; el conversor no crea todavía el contador (1615) que
+  mostraría el valor. `,` (entrada) no tiene equivalente en GD (la web deja un Pickup de marcador).
+- Cada paso tarda 0.02 s y cada vuelta de bucle algo más: los programas largos tardan.
+- Conversor clásico (`python -m gd_brainfuck_importer`): antiguo, no funciona en el juego.
+
+---
+
+## Histórico (antes de inject10)
+
 Última actualización: 2026-12-10 (paso a Windows 11 y GD 2.2) · Rama `audit-and-hardening` (commits locales, sin push).
 
 > **Objetivo desde el 2026-12-10: GD 2.2 (Steam, Windows 11).** Lo verificado en GD 2.1 sirve de

@@ -9,6 +9,22 @@ Herramienta de escritorio para importar en **Geometry Dash** (`CCLocalLevels.dat
 > El guardado original **nunca** se modifica sin tu confirmación. Cada importación se guarda primero
 > en un **archivo nuevo**, que se vuelve a leer y se valida antes de darlo por bueno.
 
+## De un programa a un nivel jugable (verificado en GD 2.2)
+
+1. En gd-brainfuck-web escribe el programa (pseudocódigo o Brainfuck directo), pulsa **Compilar**
+   y descarga el JSON (`gd-brainfuck-triggers.json`).
+2. Cierra Geometry Dash.
+3. En la app: **Inicio** → abre tu `CCLocalLevels.dat`; **Importar Brainfuck** → abre el JSON →
+   elige un nivel **vacío** (créalo antes en GD) → «Importar en el nivel seleccionado».
+   Guarda la copia validada y, si quieres, sustituye el original (se hace copia de seguridad).
+   Por línea de comandos: `python -m gd_brainfuck_importer.dat_cli import-bf --target … --target-slot k_0 --json programa.json --output nuevo.dat`.
+4. Abre GD y juega el nivel: el programa arranca cuando el jugador pasa por su Spawn de entrada
+   (el objeto más a la izquierda). Para ver una celda, pon en el nivel un contador (Item Display)
+   con el Item ID de la celda (celda 0 = item 1 con la configuración por defecto de la web).
+
+Probado jugando: sumas, bucles, bucles anidados, desbordamiento de 8 bits e if/else desde
+pseudocódigo (`reports/ESTADO.md`). Límites: `reports/ESTADO.md` → «Límites conocidos».
+
 ## Requisitos
 
 - Python 3.10 o superior. No hace falta ningún paquete de PyPI (ver `requirements.txt`).
