@@ -31,7 +31,7 @@ from .object_importer import (
     ImportOptions,
     level_objects,
 )
-from . import ui_theme
+from . import __version__, ui_theme
 from .safe_io import list_backups, sha256_file
 from .save_file import SaveFile
 from .save_format import decode_save_bytes
@@ -55,13 +55,31 @@ MAX_LISTED_OBJECTS = 3000
 DAT_TYPES = [("Guardados de GD", "*.dat"), ("Todos los archivos", "*")]
 
 
+# Páginas: clave → (título, subtítulo, icono)
+PAGES = {
+    "simple": ("Importar un programa", "De gd-brainfuck-web a tu nivel de Geometry Dash en tres pasos", "import"),
+    "home": ("Guardado", "Abrir, guardar copias validadas, sustituir y restaurar", "save"),
+    "bf": ("Brainfuck", "Conversión con todas las opciones: vista previa, posición y TXT", "code"),
+    "levels": ("Importar niveles", "Copia niveles completos desde otro guardado", "levels"),
+    "objects": ("Importar objetos", "Objetos de otro nivel, con sus dependencias", "objects"),
+    "triggers": ("Importar triggers", "Solo triggers, con sus grupos", "triggers"),
+    "library": ("Biblioteca de niveles", "Todos los niveles del guardado y su contenido", "library"),
+    "tools": ("Herramientas", "Formato, comprobaciones, SHA-256 y copias de seguridad", "tools"),
+}
+SIDEBAR_WIDTH = 236
+
+
 class ImporterApp(tk.Tk):
     def __init__(self, autoload: bool = False):
         super().__init__()
         self.title("GD Brainfuck Importer")
-        self.geometry("1040x760")
-        self.minsize(820, 620)
-        self.fonts = ui_theme.apply(self)
+        self.geometry("1200x800")
+        self.minsize(1000, 660)
+        self.theme = self.fonts = ui_theme.apply(self)
+        try:
+            self.iconphoto(True, self.theme.images["logo"])
+        except tk.TclError:
+            pass
         self.settings = load_settings()
         self.advanced = tk.BooleanVar(value=bool(self.settings.get("advanced", False)))
 
@@ -72,12 +90,14 @@ class ImporterApp(tk.Tk):
         self.busy = False
         self.backup_dir = tk.StringVar(value=str(backup_dir()))
         self.status = tk.StringVar(value="Listo")
+        self.page = "simple"
 
         self.target_widgets: list[ttk.Combobox] = []
         # El registro puede llegar desde hilos de trabajo: se encola y se
         # vuelca en el hilo de Tk (Tk no es seguro entre hilos).
         self._log_queue: queue.Queue[str] = queue.Queue()
         self.create_interface()
+        ui_theme.dark_title_bar(self)
         self._drain_id = self.after(100, self._drain_log)
         if autoload:
             self.after(150, self.autoload_save)
@@ -91,35 +111,76 @@ class ImporterApp(tk.Tk):
             self.simple.no_save_found()
 
     # ------------------------------------------------------------------
-    # Estructura general
+    # Estructura general: barra lateral | cabecera + contenido
     # ------------------------------------------------------------------
     def create_interface(self):
-        # La barra de estado se empaqueta primero para que nunca quede oculta.
-        bottom = ttk.Frame(self, padding=(14, 6), style="Status.TFrame")
-        bottom.pack(side="bottom", fill="x")
-        ttk.Frame(self, style="Sep.TFrame", height=1).pack(side="bottom", fill="x")
-        self.progress = ttk.Progressbar(bottom, mode="determinate", length=160, value=0)
-        self.progress.pack(side="right")
-        ttk.Label(bottom, textvariable=self.status, anchor="w", style="Status.TLabel").pack(
-            side="left", fill="x", expand=True)
+        t = self.theme
+        side = ttk.Frame(self, style="Side.TFrame", width=SIDEBAR_WIDTH)
+        side.pack(side="left", fill="y")
+        side.pack_propagate(False)
+        ttk.Frame(self, style="Line.TFrame", width=1).pack(side="left", fill="y")
 
-        header = ttk.Frame(self, padding=(20, 12), style="Header.TFrame")
-        header.pack(side="top", fill="x")
-        ttk.Frame(self, style="Sep.TFrame", height=1).pack(side="top", fill="x")
-        ttk.Label(header, text="GD Brainfuck Importer", style="HeaderTitle.TLabel").pack(side="left")
-        self.subtitle = ttk.Label(header, text="", style="HeaderMuted.TLabel")
-        self.subtitle.pack(side="left", padx=(12, 0), pady=(4, 0))
-        ttk.Checkbutton(header, text="Modo avanzado", variable=self.advanced, style="Switch.TCheckbutton",
-                        command=self.toggle_mode).pack(side="right")
+        brand = ttk.Frame(side, style="Side.TFrame", padding=(20, 22, 16, 26))
+        brand.pack(fill="x")
+        ttk.Label(brand, image=t.images["logo"], style="Logo.TLabel").pack(side="left")
+        names = ttk.Frame(brand, style="Side.TFrame")
+        names.pack(side="left", padx=(12, 0))
+        ttk.Label(names, text="GD Brainfuck", style="Brand.TLabel").pack(anchor="w")
+        ttk.Label(names, text="Importer", style="SideMuted.TLabel").pack(anchor="w")
 
-        self.simple = SimpleView(self)
-        self.advanced_view = ttk.Frame(self, padding=(12, 10, 12, 0))
+        nav = ttk.Frame(side, style="Side.TFrame", padding=(12, 0))
+        nav.pack(fill="x")
+        self.nav_items: dict[str, ui_theme.Pressable] = {}
+
+        def item(parent, key):
+            title, _sub, icon = PAGES[key]
+            widget = ui_theme.Pressable(parent, t, "Nav", title, icon=icon, command=lambda: self.go(key))
+            widget.pack(fill="x", pady=2)
+            self.nav_items[key] = widget
+        item(nav, "simple")
+        self.nav_advanced = ttk.Frame(side, style="Side.TFrame", padding=(12, 0))
+        ttk.Label(self.nav_advanced, text="AVANZADO", style="SideSection.TLabel").pack(anchor="w", padx=12,
+                                                                                        pady=(22, 6))
+        for key in ("home", "bf", "levels", "objects", "triggers", "library", "tools"):
+            item(self.nav_advanced, key)
+
+        foot = ttk.Frame(side, style="Side.TFrame", padding=(22, 14, 16, 18))
+        foot.pack(side="bottom", fill="x")
+        ttk.Checkbutton(foot, text="Modo avanzado", variable=self.advanced, style="SideSwitch.TCheckbutton",
+                        command=self.toggle_mode).pack(anchor="w")
+        ttk.Label(foot, text=f"Versión {__version__}", style="Version.TLabel").pack(anchor="w", pady=(10, 0))
+        ttk.Frame(side, style="Line.TFrame", height=1).pack(side="bottom", fill="x")
+
+        main = ttk.Frame(self, style="Bg.TFrame")
+        main.pack(side="left", fill="both", expand=True)
+        top = ttk.Frame(main, style="Bg.TFrame", padding=(32, 26, 32, 18))
+        top.pack(fill="x")
+        titles = ttk.Frame(top, style="Bg.TFrame")
+        titles.pack(side="left", fill="x", expand=True)
+        self.page_title = ttk.Label(titles, style="H1.TLabel")
+        self.page_title.pack(anchor="w")
+        self.page_subtitle = ttk.Label(titles, style="Sub.TLabel")
+        self.page_subtitle.pack(anchor="w", pady=(2, 0))
+
+        pill = ttk.Frame(top, style="Pill.TFrame", padding=(14, 7))
+        pill.pack(side="right", anchor="n", pady=(6, 0))
+        self.status_dot = ttk.Label(pill, text="●", style="DotIdle.TLabel")
+        self.status_dot.pack(side="left", padx=(0, 8))
+        ttk.Label(pill, textvariable=self.status, style="PillText.TLabel").pack(side="left")
+        self.progress = ttk.Progressbar(pill, mode="determinate", length=70, value=0)
+
+        self.content = ttk.Frame(main, style="Bg.TFrame", padding=(32, 0, 32, 28))
+        self.content.pack(fill="both", expand=True)
+        self.simple = SimpleView(self, self.content)
+        self.advanced_view = ttk.Frame(self.content, style="Bg.TFrame")
         paned = self.paned = ttk.PanedWindow(self.advanced_view, orient="vertical")
         paned.pack(fill="both", expand=True)
         self._sash_placed = False
 
-        self.notebook = ttk.Notebook(paned)
-        paned.add(self.notebook, weight=4)
+        pages_card = ttk.Frame(paned, style="Card.TFrame", padding=8)
+        paned.add(pages_card, weight=4)
+        self.notebook = ttk.Notebook(pages_card, style="Pages.TNotebook")
+        self.notebook.pack(fill="both", expand=True)
 
         self.tab_home = HomeTab(self)
         self.tab_bf = BrainfuckTab(self)
@@ -128,51 +189,76 @@ class ImporterApp(tk.Tk):
         self.tab_triggers = ObjectImportTab(self, triggers_only=True)
         self.tab_library = LibraryTab(self)
         self.tab_tools = ToolsTab(self)
-        for tab, title in (
-            (self.tab_home, "Inicio"),
-            (self.tab_bf, "Importar Brainfuck"),
-            (self.tab_levels, "Importar niveles"),
-            (self.tab_objects, "Importar objetos"),
-            (self.tab_triggers, "Importar triggers"),
-            (self.tab_library, "Biblioteca de niveles"),
-            (self.tab_tools, "Herramientas y diagnóstico"),
-        ):
-            self.notebook.add(tab, text=title)
+        self.page_tabs = {"home": self.tab_home, "bf": self.tab_bf, "levels": self.tab_levels,
+                          "objects": self.tab_objects, "triggers": self.tab_triggers,
+                          "library": self.tab_library, "tools": self.tab_tools}
+        for key, tab in self.page_tabs.items():
+            self.notebook.add(tab, text=PAGES[key][0])
+        self.notebook.bind("<<NotebookTabChanged>>", self._tab_changed)
 
-        log_frame = ttk.LabelFrame(paned, text="Registro de operaciones", padding=4)
-        paned.add(log_frame, weight=1)
-        self.log_text = tk.Text(log_frame, height=5, font=(self.fonts["mono"], 9), state="disabled", wrap="word")
+        log_card = ttk.Frame(paned, style="Card.TFrame", padding=(16, 12, 12, 12))
+        paned.add(log_card, weight=1)
+        ttk.Label(log_card, text="REGISTRO DE OPERACIONES", style="Section.TLabel").pack(anchor="w", pady=(0, 6))
+        log_frame = ttk.Frame(log_card)
+        log_frame.pack(fill="both", expand=True)
+        self.log_text = tk.Text(log_frame, height=5, font=(t.mono, 9), state="disabled", wrap="word",
+                                highlightthickness=0, background=ui_theme.P["panel"], padx=2, pady=2)
         scroll = ttk.Scrollbar(log_frame, command=self.log_text.yview)
         self.log_text.configure(yscrollcommand=scroll.set)
         self.log_text.pack(side="left", fill="both", expand=True)
         scroll.pack(side="right", fill="y")
 
-
         self.preview = self.tab_bf.preview   # nombre histórico
         self.show_mode()
 
-    def show_mode(self):
-        if self.advanced.get():
-            self.simple.pack_forget()
-            self.advanced_view.pack(fill="both", expand=True)
-            self.subtitle.configure(text="Modo avanzado: niveles, objetos, triggers y herramientas")
-            if not self._sash_placed:
-                self.after(30, self._place_sash)
-        else:
+    def go(self, key: str):
+        """Muestra una página («simple» o una de las avanzadas)."""
+        if key != "simple" and not self.advanced.get():
+            key = "simple"
+        self.page = key
+        if key == "simple":
             self.advanced_view.pack_forget()
             self.simple.pack(fill="both", expand=True)
-            self.subtitle.configure(text="Lleva tus programas de Brainfuck a Geometry Dash")
             self.simple.update_state()
+        else:
+            self.simple.pack_forget()
+            self.advanced_view.pack(fill="both", expand=True)
+            if str(self.notebook.select()) != str(self.page_tabs[key]):
+                self.notebook.select(self.page_tabs[key])
+            if not self._sash_placed:
+                self.after(30, self._place_sash)
+        title, subtitle, _icon = PAGES[key]
+        self.page_title.configure(text=title)
+        self.page_subtitle.configure(text=subtitle)
+        for name, widget in self.nav_items.items():
+            widget.set_selected(name == key)
+
+    def _tab_changed(self, _event=None):
+        current = str(self.notebook.select())
+        for key, tab in self.page_tabs.items():
+            if str(tab) == current and self.page != "simple" and self.page != key:
+                self.go(key)
+
+    def show_mode(self):
+        if self.advanced.get():
+            self.nav_advanced.pack(fill="x")
+            self.go("home" if self.page == "simple" else self.page)
+        else:
+            self.nav_advanced.pack_forget()
+            self.go("simple")
 
     def _place_sash(self, tries: int = 40):
-        """Deja el registro abajo con ~150 px, cuando el panel ya tiene su altura real."""
+        """Deja el registro abajo con ~170 px, cuando el panel ya tiene su altura real."""
         self.update_idletasks()
         height = self.paned.winfo_height()
         if height < 400 and tries:
             self.after(30, self._place_sash, tries - 1)
             return
-        self.paned.sashpos(0, max(300, height - 150))
+        self.paned.sashpos(0, max(300, height - 170))
         self._sash_placed = True
+
+    def set_status_kind(self, kind: str):
+        self.status_dot.configure(style=f"Dot{kind}.TLabel")
 
     def destroy(self):
         # Cancela el volcado periódico del registro para no dejar un «after» huérfano.
@@ -215,7 +301,9 @@ class ImporterApp(tk.Tk):
         self.busy = True
         self.simple.update_state()
         self.status.set(label + "…")
+        self.set_status_kind("Busy")
         self.progress.configure(mode="indeterminate")
+        self.progress.pack(side="left", padx=(12, 0))
         self.progress.start(12)
         result: dict = {}
 
@@ -234,17 +322,20 @@ class ImporterApp(tk.Tk):
                 return
             self.progress.stop()
             self.progress.configure(mode="determinate", value=0)
+            self.progress.pack_forget()
             self.busy = False
             self.simple.update_state()
             if "error" in result:
                 error = result["error"]
                 self.status.set(f"Error: {error}")
+                self.set_status_kind("Error")
                 self.log(f"ERROR en «{label}»: {error}")
                 messagebox.showerror(label, str(error))
                 if on_error:
                     on_error(error)
             else:
                 self.status.set(label + ": hecho")
+                self.set_status_kind("Ok")
                 if on_done:
                     on_done(result.get("value"))
 
@@ -256,7 +347,8 @@ class ImporterApp(tk.Tk):
     def require_workspace(self) -> Workspace | None:
         if self.ws is None:
             messagebox.showinfo("Sin guardado", "Primero abre un CCLocalLevels.dat (en «Inicio» o en el modo sencillo).")
-            self.notebook.select(self.tab_home)
+            if self.advanced.get():
+                self.go("home")
             return None
         return self.ws
 
@@ -587,7 +679,7 @@ class BrainfuckTab(ttk.Frame):
         ttk.Button(row, text="Importar en el nivel seleccionado", command=self.import_into_level).pack(side="left")
         self.counts = tk.StringVar(value="Sin programa cargado")
         ttk.Label(row, textvariable=self.counts).pack(side="left", padx=10)
-        ttk.Label(self, text="ℹ " + BRAINFUCK_CONVERTER_NOTE, wraplength=1000).pack(anchor="w", pady=4)
+        ttk.Label(self, text="ℹ " + BRAINFUCK_CONVERTER_NOTE, wraplength=820).pack(anchor="w", pady=4)
 
         self.preview = scrolled_text(self, height=16)
 
@@ -722,7 +814,7 @@ class LevelImportTab(ttk.Frame):
         ttk.Label(self, text=(
             "Los niveles se copian enteros (nombre, descripción, autor, dificultad y demás datos). "
             "Los nuevos aparecen arriba (k_0), como hace GD. Los niveles existentes se conservan."
-        ), wraplength=1000).pack(anchor="w")
+        ), wraplength=820).pack(anchor="w")
 
     def open_source(self):
         path = filedialog.askopenfilename(title="Archivo de niveles de origen", filetypes=DAT_TYPES)
