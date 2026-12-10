@@ -375,7 +375,72 @@ def diagnostic_cases() -> tuple[TriggerCase, ...]:
     )
 
 
-SUITES = {"inject5": CASES, "inject6": CASES_V2, "inject8": CASES_V3, "inject9": CASES_V4}
+# --------------------------------------------------------------------------
+# inject12 (GD 2.2): por qué el bucle de Brainfuck no se repite
+# --------------------------------------------------------------------------
+# inject11: el primer bucle del programa dio exactamente 1 vuelta (a = 2), con
+# tick 0.02 s y con 0.1 s. El bucle N de inject9 (cuenta hacia arriba, «< 3 →
+# cuerpo», triggers al final del nivel) sí se repitió. Cuatro bucles a la vez,
+# todos con 0.1 s, que cambian de uno en uno las diferencias:
+#   K0: réplica de N (control: debe funcionar).
+#   K1: bucle de Brainfuck: item = 3 (Override), «> 0 → cuerpo», «= 0 → fin»
+#       (sin 77), cuerpo −1 y Spawn → comprobación; lanzado por dos Spawn.
+#   K2: K1 + el cuerpo lanza además un grupo de comprobación que no hace nada
+#       (como las de desbordamiento de 8 bits).
+#   K3: K1 con los triggers al principio del nivel (como el programa).
+def _k_loop(n: int, x_trig: float, y: float, countdown: bool, extra: bool) -> tuple[str, ...]:
+    item, check, body, done, dummy = 50 + n, 150 + 10 * n, 151 + 10 * n, 152 + 10 * n, 153 + 10 * n
+    def at(i: int, group: int, body_text: str) -> str:
+        oid, rest = body_text.split(",", 1)
+        return f"1,{oid},2,{x_trig + 30 * i:g},3,{y:g},57,{group},62,1,36,1,{rest}"
+    if countdown:
+        objs = [at(0, check, f"1811,80,{item},51,{body},56,1,88,1"),
+                at(1, check, f"1811,80,{item},51,{done},56,1"),
+                at(2, body, f"1817,80,{item},77,-1"),
+                at(3, body, f"1268,51,{check},63,0.1")]
+    else:
+        objs = [at(0, body, f"1817,80,{item},77,1"),
+                at(1, body, f"1268,51,{check},63,0.1"),
+                at(2, check, f"1811,80,{item},77,3,51,{body},56,1,88,2"),
+                at(3, check, f"1811,80,{item},77,3,51,{done},56,1")]
+    if extra:
+        objs += [at(4, body, f"1268,51,{dummy},63,0.1"),
+                 at(5, dummy, f"1811,80,{item},77,255,51,{dummy + 1},56,1,88,1")]
+    return tuple(objs)
+
+
+def _k_case(letter: str, n: int, start_x: float, block_x: float, countdown: bool, extra: bool,
+            near_start: bool, what: str) -> TriggerCase:
+    item, check, body, done = 50 + n, 150 + 10 * n, 151 + 10 * n, 152 + 10 * n
+    block_group = 190 + n
+    # near_start: como en el programa, justo delante del jugador (en pantalla) mientras se ejecuta.
+    x_trig, y = (start_x + 90, 435.0) if near_start else (4500.0 + 300 * n, 15)
+    starters = [f"1,1268,2,{start_x + 30:g},3,15,36,1,51,{check if countdown else body}"]
+    if countdown:
+        starters.insert(0, f"1,1817,2,{start_x:g},3,15,36,1,80,{item},77,3,139,1")
+    return TriggerCase(
+        letter, what,
+        (*starters, *_k_loop(n, x_trig, y, countdown, extra),
+         f"1,1049,2,{6200 + 30 * n:g},3,15,57,{done},62,1,36,1,51,{block_group}",
+         _block_v2(block_x, block_group), _label_v2(block_x, letter)),
+        f"¿{letter} desaparece o se queda?",
+    )
+
+
+CASES_V7: tuple[TriggerCase, ...] = (
+    _k_case("K0", 0, 300, 2400, False, False, False,
+            "réplica del bucle N de inject9 (cuenta hasta 3, triggers al final): control"),
+    _k_case("K1", 1, 400, 2700, True, False, False,
+            "bucle de Brainfuck: item = 3, «> 0 → cuerpo», «= 0 → fin», cuerpo −1 (triggers al final)"),
+    _k_case("K2", 2, 500, 3000, True, True, False,
+            "K1 + el cuerpo lanza otro grupo de comprobación que no hace nada"),
+    _k_case("K3", 3, 600, 3300, True, False, True,
+            "K1 con los triggers justo delante del jugador, en pantalla (como el programa)"),
+    _check_case("Z", 3600, 20, 0, None, 9, "control: item 20 (nadie lo usa) = 0", "desaparece"),
+)
+
+SUITES = {"inject5": CASES, "inject6": CASES_V2, "inject8": CASES_V3, "inject9": CASES_V4,
+          "inject12": CASES_V7}
 try:
     CASES_V5 = brainfuck_cases()
     SUITES["inject10"] = CASES_V5

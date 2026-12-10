@@ -162,6 +162,28 @@ class TestTriggerTest(unittest.TestCase):
         checks = [LevelObject.parse(r) for c in cases[2:] for r in c.objects]
         self.assertFalse((g1 | g2) & {g for o in checks for g in o.groups})
 
+    def test_inject12_loops_are_isolated(self):
+        cases = trigger_test.CASES_V7
+        self.assertEqual([c.name for c in cases], ["K0", "K1", "K2", "K3", "Z"])
+        objects = [LevelObject.parse(r, i) for i, r in enumerate(trigger_test.all_objects(cases))]
+        positions = [(o.x, o.y) for o in objects]
+        self.assertEqual(len(positions), len(set(positions)))
+        members = groups_defined(objects)
+        for obj in objects:
+            if obj.get("51") and obj.object_id != "1811":
+                self.assertIn(int(obj.get("51")), members, obj.serialize())
+        # Cada caso usa su propio item y sus propios grupos.
+        per_case = []
+        for case in cases:
+            objs = [LevelObject.parse(r) for r in case.objects]
+            per_case.append(({g for o in objs for g in o.groups}, {o.get("80") for o in objs if o.get("80")}))
+        for i in range(len(per_case)):
+            for j in range(i + 1, len(per_case)):
+                self.assertFalse(per_case[i][0] & per_case[j][0])
+                self.assertFalse(per_case[i][1] & per_case[j][1])
+        # Ningún trigger lleva 87 (inject9: con 87 el bucle no se repite).
+        self.assertFalse(any(o.get("87") for o in objects))
+
     def test_suite_option(self):
         with tempfile.TemporaryDirectory() as tmp:
             tmp = Path(tmp)

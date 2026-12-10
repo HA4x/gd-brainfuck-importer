@@ -49,3 +49,17 @@ termina con `Spawn → G2 (0.04 s)`; los pasos usan Spawn de 0.02 s.
 Dos copias del mismo programa en paralelo (items y grupos separados):
 1. Tick 0.02 s (igual que inject10) con comprobaciones de cuántas vueltas dio el primer bucle.
 2. Tick 0.1 s (retardos × 5) con las comprobaciones finales.
+
+## Resultado de inject11 (diagnóstico)
+
+Evidencia: `output/gd22-despues-inject11/` (`CCLocalLevels.dat` = `e5e7b727…`; 144/144 objetos sin
+diferencias; 95 niveles idénticos). Observado: desaparecen **a2**, **B** y **Z** (el usuario
+escribió «2»; se interpreta como a2).
+
+- Programa rápido (0.02 s): a = 2, c ≠ 3, tmp ≠ 3 → **el primer bucle dio exactamente una vuelta
+  y no volvió a empezar**.
+- Programa lento (0.1 s): solo b = 4 → **el mismo fallo: no es la velocidad**.
+
+Diferencias con el bucle que sí se repitió (inject9 N): cuenta hacia abajo con «> 0» y «= 0» sin
+77; el cuerpo lanza además grupos de comprobación de 8 bits; los triggers están delante del jugador
+en pantalla. inject12 las aísla de una en una (K0 réplica de N, K1, K2, K3) con el control Z.
