@@ -721,8 +721,24 @@ def fix_cases() -> tuple[TriggerCase, ...]:
     )
 
 
+# --------------------------------------------------------------------------
+# inject18 (GD 2.2): de principio a fin con la app
+# --------------------------------------------------------------------------
+# El programa lo importa `dat_cli import-bf` (el mismo código que la app) en una
+# copia; esta batería solo añade los contadores de las celdas (items 1–4) y el
+# control K. Esperado: a 3, b 4, c 7, t 0, K 5.
+CASES_V13: tuple[TriggerCase, ...] = (
+    TriggerCase("K", "control del contador: Pickup item 21 = 5 (Override) al pasar por x = 2100",
+                ("1,1817,2,2100,3,15,36,1,80,21,77,5,139,1",), "El contador K debe mostrar 5."),
+    TriggerCase("CNT", "contadores de x = 2400 a 3000: a b c t K (items 1, 2, 3, 4, 21)",
+                tuple(o for i, (item, label) in enumerate(((1, "a"), (2, "b"), (3, "c"), (4, "t"), (21, "K")))
+                      for o in _counter(2400 + 150 * i, item, label)),
+                "Anota cada número. Esperado: a 3, b 4, c 7, t 0, K 5."),
+)
+
+
 SUITES = {"inject5": CASES, "inject6": CASES_V2, "inject8": CASES_V3, "inject9": CASES_V4,
-          "inject12": CASES_V7}
+          "inject12": CASES_V7, "inject18": CASES_V13}
 try:
     CASES_V5 = brainfuck_cases()
     SUITES["inject10"] = CASES_V5
