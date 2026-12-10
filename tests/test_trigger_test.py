@@ -372,6 +372,12 @@ class TestTriggerTest(unittest.TestCase):
         writers = [o for o in objects if o.object_id == "1817"]
         self.assertEqual([o.get("80") for o in writers], ["21"])
 
+    def test_inject19_only_counters(self):
+        objects = [LevelObject.parse(r, i) for i, r in enumerate(trigger_test.all_objects(trigger_test.CASES_V14))]
+        self.assertEqual([int(o.get("80")) for o in objects if o.object_id == "1615"], [1, 2, 3, 11, 12, 21, 22, 90])
+        self.assertFalse(any(o.groups for o in objects))
+        self.assertEqual([o.get("80") for o in objects if o.object_id == "1817"], ["90"])
+
     def test_suite_option(self):
         with tempfile.TemporaryDirectory() as tmp:
             tmp = Path(tmp)

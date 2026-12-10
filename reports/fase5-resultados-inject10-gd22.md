@@ -223,3 +223,22 @@ Observado (mensaje del usuario): **«SII, PERFECTO, MARCAN 3 4 7 0 5»** → a 3
 
 **Verificado de principio a fin: un programa de gd-brainfuck-web importado con la app
 (`dat_cli import-bf`, el mismo código que la GUI) funciona en GD 2.2.**
+
+Evidencia de inject18: `output/gd22-despues-inject18/` (`2148e22b…`, 66/66 objetos equivalentes).
+
+## inject19: tres programas de la web importados con la app (preparado, no instalado)
+
+JSON exportados con el código de gd-brainfuck-web (`compile` + `translate`, igual que su página;
+script en el scratch, la web no se modifica) en `output/inject19-json/`:
+
+| Programa | Origen | Items | Esperado |
+|---|---|---|---|
+| multiplicación con bucles anidados `+++[>++++[>+<-]<-]` | Brainfuck | 1–3 | M0 0, M1 0, M2 12 |
+| desbordamiento: `-` y `+`×260 | Brainfuck | 11–12 | W0 255, W1 4 |
+| if/else (`x = 1` → `y = 7`, ejemplo «if» de la web) | pseudocódigo | 21–22 (+ temporales) | X 1, Y 7 |
+
+Contadores (`trigger_test --suite inject19`, K = item 90) en el nivel vacío y encima los tres
+programas con `dat_cli import-bf` (desplazados 0, 120 y 240 en Y). Archivo:
+`output/CCLocalLevels_22_inject19.dat` (`b58f0a16…`, 139 objetos, solo cambia k_0).
+Simulación con el modelo verificado: los valores esperados y termina. Sin la corrección, la
+multiplicación (249, 4, 20) y el if/else (y = 0) fallarían.

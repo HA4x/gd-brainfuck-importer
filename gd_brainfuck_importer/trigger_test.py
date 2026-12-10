@@ -737,8 +737,27 @@ CASES_V13: tuple[TriggerCase, ...] = (
 )
 
 
+# --------------------------------------------------------------------------
+# inject19 (GD 2.2): tres programas de la web importados con la app
+# --------------------------------------------------------------------------
+# JSON exportados con el código de gd-brainfuck-web (compile + translate, como su
+# página): multiplicación con bucles anidados (items 1–3), desbordamiento de 8 bits
+# (items 11–12) y un if/else en pseudocódigo (items 21–22). Esta batería solo pone
+# los contadores y el control K (item 90); los programas los importa dat_cli.
+INJECT19_COUNTERS = ((1, "M0"), (2, "M1"), (3, "M2"), (11, "W0"), (12, "W1"), (21, "X"), (22, "Y"), (90, "K"))
+CASES_V14: tuple[TriggerCase, ...] = (
+    TriggerCase("K", "control del contador: Pickup item 90 = 5 (Override) al pasar por x = 2100",
+                ("1,1817,2,2100,3,15,36,1,80,90,77,5,139,1",), "El contador K debe mostrar 5."),
+    TriggerCase("CNT", "contadores de x = 2400 a 3450: M0 M1 M2 W0 W1 X Y K",
+                tuple(o for i, (item, label) in enumerate(INJECT19_COUNTERS)
+                      for o in _counter(2400 + 150 * i, item, label)),
+                "Anota cada número. Esperado: M0 0, M1 0, M2 12, W0 255, W1 4, X 1, Y 7, K 5."),
+)
+
+
 SUITES = {"inject5": CASES, "inject6": CASES_V2, "inject8": CASES_V3, "inject9": CASES_V4,
-          "inject12": CASES_V7, "inject18": CASES_V13}
+          "inject12": CASES_V7, "inject18": CASES_V13,
+          "inject19": CASES_V14}
 try:
     CASES_V5 = brainfuck_cases()
     SUITES["inject10"] = CASES_V5
