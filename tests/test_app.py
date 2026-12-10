@@ -104,26 +104,66 @@ class TestAdvancedMode(AppTestCase):
 
 class TestShapes(AppTestCase):
 
-    def test_spike_sphere(self):
+    def open(self):
         app = self.app
-        app.advanced.set(True)
-        app.toggle_mode()
         app.open_target(self.save)
         self.wait(lambda: app.ws is not None and not app.busy and not app.simple.counting)
         app.go("shapes")
-        tab = app.tab_shapes
-        tab.target.set("k_1 · ORIGEN")
-        tab.vars["count"].set("8")
-        tab.find_spot()
-        self.assertGreater(float(tab.vars["x"].get()), 45)
-        self.assertTrue(tab.canvas.find_all())                  # vista previa dibujada
-        tab.add_to_level()
-        objects = app.ws.save.level("k_1").content().objects
-        self.assertEqual(len(objects), 2 + 9)
-        self.assertTrue(any(o.startswith("1,8,") for o in objects))
-        tab.vars["radius"].set("abc")
-        self.assertIn("números", tab.info.cget("text"))
+        return app.shapes
+
+    def test_available_in_simple_mode(self):
+        self.assertFalse(self.app.advanced.get())
+        view = self.open()
+        self.assertEqual(self.app.page, "shapes")
+        self.assertTrue(view.winfo_manager())
+        self.assertFalse(view.place_box.winfo_manager())          # posición automática
+
+    def test_add_and_undo(self):
+        view = self.open()
+        before = sha256_file(self.save)
+        view.choose("platform")
+        view.raw["platform"]["width"].set("3")
+        view.raw["platform"]["spikes"].set("Encima")
+        view.select_slot("k_1")
+        self.assertTrue(view.canvas.find_all())                  # vista previa
+        self.assertIn("en el suelo", view.where.cget("text"))
+        with mock.patch("gd_brainfuck_importer.quick_import.gd_running", return_value=False):
+            view.add()
+            self.wait(lambda: not self.app.busy and not self.app.simple.counting)
+            objects = SaveFile.load(self.save).level("k_1").content().objects
+            self.assertEqual(len(objects), 2 + 6)
+            self.assertIn("1,1,2,135,3,15", objects)               # detrás de lo que había (x ≤ 45) + 60
+            self.assertIn("Deshacer", [w.cget("text") for w in view.result.winfo_children()])
+            view.undo()
+            self.wait(lambda: not self.app.busy and not self.app.simple.counting)
+        self.assertEqual(sha256_file(self.save), before)
         self.assertFalse(self.errors())
+
+    def test_refuses_with_gd_open_and_bad_values(self):
+        view = self.open()
+        before = sha256_file(self.save)
+        view.select_slot("k_1")
+        view.raw["sphere"]["count"].set("abc")
+        self.assertIn("número", view.warning.cget("text"))
+        self.assertIn("disabled", view.add_button.state())
+        view.reset()
+        with mock.patch("gd_brainfuck_importer.quick_import.gd_running", return_value=True):
+            view.add()
+        self.assertEqual(sha256_file(self.save), before)
+        self.assertTrue(any(e[0] == "warning" for e in self.events))
+
+    def test_advanced_shows_position(self):
+        self.app.advanced.set(True)
+        self.app.toggle_mode()
+        view = self.open()
+        self.assertTrue(view.place_box.winfo_manager())
+        view.auto_place.set(False)
+        view.pos_x.set("600")
+        view.pos_y.set("90")
+        view.select_slot("k_1")
+        left, bottom, _r, _t = view.generated.bounds()
+        self.assertGreaterEqual(left, 600)
+        self.assertGreaterEqual(bottom, 90)
 
 
 class TestSimpleMode(AppTestCase):

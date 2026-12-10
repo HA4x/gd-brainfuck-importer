@@ -338,6 +338,9 @@ class SimpleView(ttk.Frame):
         else:
             self.level.set("")
         self._fill_tiles()
+        shapes = getattr(self.app, "shapes", None)
+        if shapes is not None:
+            shapes.update_levels()
 
     def _fill_tiles(self):
         """Tarjetas de los niveles vacíos (y del recién importado), para elegir con un clic."""

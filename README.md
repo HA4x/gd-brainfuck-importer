@@ -64,17 +64,29 @@ Copias de seguridad, copias validadas y ajustes se guardan en `%LOCALAPPDATA%\GD
 (Windows) o `~/.local/share/gd-brainfuck-importer/` (Linux). Se puede cambiar con la variable de
 entorno `GD_BF_IMPORTER_HOME`.
 
-### Formas (modo avanzado)
+### Crear formas (los dos modos)
 
-La página «Formas» genera una **esfera de pinchos**: pinchos en círculo apuntando hacia fuera,
-con un bloque opcional en el centro. Eliges nivel, centro, radio, número de pinchos y giro
-inicial; la vista previa se actualiza al escribir y avisa si los pinchos se montan (con «Usar radio
-recomendado» se arregla). «Buscar hueco libre» pone la forma a la derecha de todo lo que ya hay en
-el nivel. Se añade en memoria y se guarda como el resto del modo avanzado (copia validada y
-sustitución con copia de seguridad).
+La página «Crear formas» añade formas hechas con bloques y pinchos a un nivel, con la misma
+seguridad que la importación de programas: comprueba que Geometry Dash está cerrado, hace copia de
+seguridad y se puede deshacer con un clic.
 
-Solo usa lo verificado en GD 2.2 (`reports/fase6-objetos-inject22-gd22.md`): pincho = objeto 8,
-clave 6 = giro en grados en sentido horario.
+| Forma | Ajustes |
+|---|---|
+| Esfera de pinchos | pinchos, radio, centro (un bloque, círculo de bloques o nada), giro* |
+| Círculo de bloques | radio en bloques, relleno o solo el borde |
+| Plataforma | ancho, alto, pinchos encima/debajo, hueco* |
+| Fila de pinchos | cantidad, hueco entre pinchos, hacia arriba/abajo, con bloques |
+| Escalera | escalones, sube/baja, ancho y alto* del escalón, rellena o solo escalones |
+| Pirámide | base, pincho en la cima, hueca* |
+| Texto | el texto del cartel |
+
+\* solo en el modo avanzado, que además permite elegir la posición exacta (x, y de la esquina
+inferior izquierda; el suelo es y = 0). Si no, la forma se coloca sola 2 bloques detrás del último
+objeto del nivel, apoyada en el suelo (las esferas y los textos, 3 bloques por encima). La vista
+previa avisa si los pinchos se montan o si la forma queda bajo el suelo.
+
+Solo usa piezas verificadas en GD 2.2: bloque (1), pincho (8), giro en la clave 6 (grados, sentido
+horario; `reports/fase6-objetos-inject22-gd22.md`) y texto (914).
 
 ### Aviso de versiones nuevas
 
