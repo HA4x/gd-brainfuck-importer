@@ -147,6 +147,15 @@ def _compute_offset(
     raise ValueError(f"Modo de posición desconocido: {options.position_mode}")
 
 
+def _item_ids(objects: Iterable[LevelObject]) -> set[int]:
+    values = set()
+    for obj in objects:
+        value = obj.get("80")
+        if value is not None and value.strip().isdigit() and int(value) > 0:
+            values.add(int(value))
+    return values
+
+
 def build_plan(
     source_objects: Sequence[LevelObject],
     selected: Iterable[int],
@@ -181,6 +190,15 @@ def build_plan(
         warnings.append(
             "Hay grupos en conflicto con el destino: los objetos importados "
             "compartirán esos grupos con los existentes (remapeo desactivado)"
+        )
+
+    shared_items = _item_ids(chosen) & _item_ids(target_objects)
+    if shared_items:
+        warnings.append(
+            "Item IDs (80) que ya usa el destino: "
+            + ", ".join(str(i) for i in sorted(shared_items)[:10])
+            + (" …" if len(shared_items) > 10 else "")
+            + " (no se renumeran: significado de 80 sin verificar)"
         )
 
     remapped = apply_remap(chosen, remap)

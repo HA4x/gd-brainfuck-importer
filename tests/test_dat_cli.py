@@ -57,6 +57,24 @@ class TestDatCli(unittest.TestCase):
         self.assertEqual(objects, ["1,1268,2,15,3,15,51,7", "1,1,2,45,3,15,57,7"])
         self.assertEqual(sha256_file(self.target), self.digest)
 
+    def test_links_and_items_against_target(self):
+        target = write_synthetic_save(self.tmp / "t.dat", {
+            "DESTINO": LevelContent("kS38,1_0", "1,1,2,15,3,15,108,3;1,1817,2,45,3,15,36,1,80,2,77,1;")})
+        source = write_synthetic_save(self.tmp / "s.dat", {
+            "FUENTE": LevelContent("kS38,1_0", "1,1,2,15,3,15,108,3;1,1817,2,45,3,15,36,1,80,2,77,5;")})
+        for extra, link in (([], "1"), (["--no-remap-links"], "3")):
+            output = self.tmp / f"links{len(extra)}.dat"
+            code, out = self.run_cli(
+                "import-objects", "--target", target, "--target-slot", "k_0",
+                "--source", source, "--source-slot", "k_0", "--select", "all",
+                "--position", "offset", "--x", "300", "--output", output, *extra,
+            )
+            self.assertEqual(code, 0, out)
+            self.assertIn("Item IDs (80) que ya usa el destino: 2", out)
+            objects = SaveFile.load(output).level("k_0").content().objects
+            self.assertEqual(objects[2], f"1,1,2,315,3,15,108,{link}")
+            self.assertTrue(objects[3].endswith("80,2,77,5"))  # 80 no se toca
+
     def test_dry_run_writes_nothing(self):
         code, out = self.run_cli(
             "import-objects", "--target", self.target, "--target-slot", "k_0",

@@ -157,6 +157,7 @@ def _options(args) -> ImportOptions:
     return ImportOptions(
         include_dependencies=not args.no_deps,
         remap_groups=args.remap_groups,
+        remap_links=not args.no_remap_links,
         position_mode=args.position,
         x=args.x,
         y=args.y,
@@ -256,6 +257,8 @@ def build_parser() -> argparse.ArgumentParser:
         p.add_argument("--no-deps", action="store_true", help="no incluir dependencias")
         p.add_argument("--remap-groups", action="store_true",
                        help="remapear grupos en conflicto (claves no verificadas)")
+        p.add_argument("--no-remap-links", action="store_true",
+                       help="no renumerar enlaces (108) que coincidan con el destino")
         p.add_argument("--position", choices=POSITION_MODES, default=POSITION_KEEP)
         p.add_argument("--x", type=float, default=0.0)
         p.add_argument("--y", type=float, default=0.0)

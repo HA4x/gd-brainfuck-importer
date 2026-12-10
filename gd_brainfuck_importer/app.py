@@ -750,10 +750,13 @@ class ObjectImportTab(ttk.Frame):
         options.pack(fill="x")
         self.include_deps = tk.BooleanVar(value=True)
         self.remap = tk.BooleanVar(value=False)
+        self.remap_links = tk.BooleanVar(value=True)
         ttk.Checkbutton(options, text="Incluir dependencias (objetos de los grupos a los que apuntan)",
                         variable=self.include_deps).pack(anchor="w")
         ttk.Checkbutton(options, text="Remapear grupos en conflicto (usa claves 57/51/71 NO verificadas en el juego)",
                         variable=self.remap).pack(anchor="w")
+        ttk.Checkbutton(options, text="Renumerar enlaces (108) que coincidan con el destino (GD los renumera al guardar)",
+                        variable=self.remap_links).pack(anchor="w")
         self.position = PositionPanel(self, app)
         self.position.pack(fill="x", pady=4)
         row = ttk.Frame(self)
@@ -860,7 +863,8 @@ class ObjectImportTab(ttk.Frame):
             return None, None
         slot = self.position.slot()
         options = self.position.options(include_dependencies=self.include_deps.get(),
-                                        remap_groups=self.remap.get())
+                                        remap_groups=self.remap.get(),
+                                        remap_links=self.remap_links.get())
         return ws, (ws.plan_objects(self.objects, selected, slot, options), slot)
 
     def analyze(self):
@@ -979,7 +983,9 @@ class ToolsTab(ttk.Frame):
         set_text(self.output, (
             "Estado de verificación de las claves de GD usadas por el importador:\n"
             "  observadas: 1 (ID de objeto), 2 (X), 3 (Y), estructura del guardado y del k4.\n"
-            "  hipótesis: 57 (grupos), 51/71 (grupo objetivo), 80 (item), IDs de triggers.\n"
+            "  verificado en GD 2.1 (inject1–3): carga de archivos escritos por el importador e\n"
+            "    importación de objetos conservando claves, valores y orden (salvo 108, que GD renumera).\n"
+            "  hipótesis: 57 (grupos), 51/71 (grupo objetivo), 80 (item), 108 (enlace), IDs de triggers.\n"
             "Las hipótesis solo se usan para avisar y filtrar, salvo que actives el remapeo de grupos."
         ))
 
