@@ -43,3 +43,17 @@ preguntar (k_51 es el «Unnamed 0» que el usuario eligió en la app, antes vac�
 Plan (inject22b): al cerrar GD, guardar evidencia, devolver k_51 a su estado de
 `output/gd22-despues-app-sencillo/` (61 objetos) y poner las mismas piezas en INJECT7 (k_0),
 x 300–1000, y ≥ 500 (sus objetos llegan a y 315).
+
+Evidencia tras inject22: `output/gd22-despues-inject22/` (`3f285bfa…`): objetos sin cambios; GD
+solo subió `k18` en k_0, k_51, k_61 y k_62.
+
+## inject22b (instalado 2026-12-10)
+
+Script: `reports/scripts/build_inject22b.py`. Base: `output/gd22-despues-inject22/`.
+- k_51 «Unnamed 0»: `k4` devuelto al de `output/gd22-despues-app-sencillo/` (61 objetos, sin la
+  prueba); sus datos de partida se conservan.
+- INJECT7 (k_0): las mismas 37 piezas de inject22 (tabla de arriba), por encima de sus 108 objetos.
+
+Archivo: `output/CCLocalLevels_22_inject22b.dat` (`fb1fe829…`), instalado con GD cerrado tras
+comprobar que el guardado = evidencia. Solo cambian k_0 y k_51.
+Observado (mensajes del usuario): pendiente.
