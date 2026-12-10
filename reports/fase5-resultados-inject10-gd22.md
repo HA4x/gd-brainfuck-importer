@@ -136,3 +136,14 @@ y `CCLocalLevels2.dat` con GD cerrado; antes se comprobó que el guardado seguí
 Casos: V0 (control = L2), V1 (vuelta 0.04 s), V2 (0.02 s), V3 (triggers al principio), V4 (3 Pickup),
 V5 (entrada por grupo de preparación), P (programa S1 con vuelta 0.1 s) → Pa, Pc; Z (control).
 Observado: pendiente.
+
+## Resultado de inject15
+
+Evidencia: `output/gd22-despues-inject15/` (`CCLocalLevels.dat` = `aa8e068b…`; 95/95 objetos
+equivalentes). Observado: **«desde V0 a V5 no aparecen directamente, Pa y Pc no desaparecen, Z
+desaparece al llegar»**.
+
+- Los seis bucles se repiten hasta 0: **ni el retardo (0.02/0.04 s), ni la posición al principio,
+  ni 3 Pickup en el cuerpo, ni la entrada por grupo de preparación impiden la vuelta** (por
+  separado).
+- El programa falla también con la vuelta a 0.1 s: el retardo no es la causa.
