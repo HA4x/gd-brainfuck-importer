@@ -1,5 +1,8 @@
 # Fase 5 · Conectar programas Brainfuck con objetos y triggers: análisis
 
+> Actualizado por `fase5-propuesta-conversor.md` (tras inject4–6): estado de la evidencia,
+> errores confirmados y propuesta de corrección.
+
 Fecha: 2026-12-10 · Rama: `audit-and-hardening` · **El conversor no se ha modificado.**
 
 Archivos analizados (solo lectura): `gd_brainfuck_importer/converter.py`,

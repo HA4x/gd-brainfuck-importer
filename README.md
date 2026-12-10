@@ -155,4 +155,5 @@ GD_SAVE_PATH=/ruta/a/una/copia/CCLocalLevels.dat python3 -m unittest   # pruebas
 | `link_ids` | enlaces `108`: renumeración de los que chocan con el destino |
 | `import_check`, `property_test`, `trigger_test` | generación y verificación de pruebas manuales en el juego |
 | `key_survey`, `trigger_survey` | inventarios de claves y referencias en guardados reales |
+| `bf_proposal` | propuesta (no conectada) de traducción Brainfuck → GD 2.1, validación del JSON y simuladores |
 | `inspect_save`, `ref_analysis`, `level_injector`, `save_manager` | herramientas anteriores (compatibles) |

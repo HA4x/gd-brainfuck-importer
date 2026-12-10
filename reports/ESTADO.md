@@ -1,6 +1,6 @@
 # Estado del proyecto
 
-Última actualización: 2026-12-10 (tras inject6) · Rama `audit-and-hardening` (commits locales, sin push).
+Última actualización: 2026-12-10 (tras inject6 · propuesta del conversor) · Rama `audit-and-hardening` (commits locales, sin push).
 
 ## Verificado en el juego (GD 2.1, Linux + Bottles)
 
@@ -16,6 +16,13 @@
 | GD escribe `CCLocalLevels2.dat` además de `CCLocalLevels.dat` al guardar | inject4, inject5, inject6 | `reports/archivos-secundarios-gd.md` |
 | 57 de un bloque se muestra como su grupo en Edit Group (bloque A → 1; su etiqueta, sin grupo) | inject6 | `reports/fase4-resultados-inject6.md` |
 | GD arranca con `CCLocalLevels.dat` aunque `CCLocalLevels2.dat` tenga otros datos | inject5, inject6 | ídem |
+
+## Conversor Brainfuck (sin modificar)
+
+No genera un programa funcional en GD 2.1: Count con el valor de comparación en 51, sin grupo propio
+(57), sin 62/36, sin modos ni override, sin Spawn de entrada. Propuesta no conectada en
+`gd_brainfuck_importer/bf_proposal.py`: bloquea mientras falten 87, los modos del Instant Count y la
+verificación de Activate Group; en simulación reproduce el resultado de la web.
 
 ## Corregido en esta etapa
 
@@ -59,8 +66,11 @@ Manifiesto `output/manifiesto_antes_restaurar.sha256`: 14/14 antes y después.
    normal, anotar A–F y restaurar los dos archivos.
 1b. Anotar (si se recuerdan o repitiendo inject4) las observaciones de inject4.
 2. Crear «BF KEYS REF» con los casos B–E y analizarlo con `ref_analysis`.
-3. Con 1 y 2 verificados: corregir `converter.py` (grupo propio 57, 36, 62, Count con `spawn`,
-   modos, override) con pruebas que fijen el contrato JSON de la web.
+2b. Verificar que un Instant Count con Activate Group EJECUTA los triggers «Spawn Triggered» del grupo
+   (decide la arquitectura del conversor).
+3. Con 1, 2 y 2b verificados: sustituir `converter.py` por la propuesta `bf_proposal.py` (con autorización),
+   quitar los 4 `expectedFailure` de `tests/test_bf_proposal.py` y probar programas mínimos en GD.
+   Análisis completo: `reports/fase5-propuesta-conversor.md`.
 4. Programas Brainfuck mínimos (`+`, `+[-]`) según `reports/fase5-brainfuck-analisis.md`.
 5. Clave 80 (items) sin remapear: decidir tras verificar su significado.
 

@@ -65,9 +65,10 @@ def brainfuck_objects(document: dict[str, Any], columns: int = 10, spacing: int 
 
 
 BRAINFUCK_PENDING_WARNING = (
-    "El conversor actual no asigna grupos (clave 57) a los triggers y sus "
-    "claves aún no están verificadas en GD 2.2 (Fase 1 pendiente): el programa "
-    "puede no ejecutarse correctamente en el juego."
+    "El conversor actual NO genera un programa funcional en GD 2.1: no asigna "
+    "el grupo propio (57) ni Spawn Triggered (62) a los triggers, pone en 51 el "
+    "valor de comparación de los Count, ignora override y los modos, y no crea "
+    "el Spawn de entrada (reports/fase5-propuesta-conversor.md)."
 )
 
 

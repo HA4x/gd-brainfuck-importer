@@ -3,8 +3,10 @@
 Estados:
 - OBSERVED: comprobado en guardados reales y coherente en todos los casos
   (por ejemplo, 2 y 3 son la posición X/Y de todos los objetos).
+- EDITOR: el valor aparece en un campo concreto del editor de GD 2.1
+  (correspondencia clave → campo verificada; comportamiento al jugar, no).
 - HYPOTHESIS: formato observado en guardados reales, pero el significado
-  todavía NO se ha verificado en el juego (Fase 1 pendiente).
+  todavía NO se ha verificado en el juego.
 
 Regla del proyecto: nada que sea HYPOTHESIS modifica objetos salvo que el
 usuario lo active explícitamente (por ejemplo, el remapeo de grupos).

@@ -105,7 +105,7 @@ class TestDatCli(unittest.TestCase):
         code, out = self.run_cli("import-bf", "--target", self.target, "--target-slot", "k_0",
                                  "--json", EXAMPLE_JSON, "--output", output)
         self.assertEqual(code, 0, out)
-        self.assertIn("Fase 1 pendiente", out)
+        self.assertIn("NO genera un programa funcional", out)
         self.assertGreater(len(SaveFile.load(output).level("k_0").content().objects), 0)
 
     def test_check(self):

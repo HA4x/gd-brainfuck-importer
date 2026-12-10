@@ -1,0 +1,171 @@
+"""Propuesta de traducción Brainfuck → GD 2.1 (bf_proposal) y contrato del conversor.
+
+Las pruebas de simulación comparan dos modelos (el simulador de la web y una
+interpretación de los objetos GD con hipótesis sin verificar). No prueban
+nada sobre el juego: solo que la traducción conserva el resultado del
+programa SI las hipótesis fueran ciertas.
+"""
+
+import copy
+import json
+import unittest
+from pathlib import Path
+
+from gd_brainfuck_importer.bf_proposal import (
+    Assumptions,
+    propose,
+    same_result,
+    simulate_gd,
+    simulate_web,
+    validate_document,
+)
+from gd_brainfuck_importer.converter import convert_triggers
+from gd_brainfuck_importer.import_check import section_order
+from gd_brainfuck_importer.level_objects import LevelObject
+
+EXAMPLE = json.loads((Path(__file__).resolve().parent.parent / "examples" / "gd-brainfuck-triggers.json")
+                     .read_text(encoding="utf-8"))
+HYP = Assumptions.unverified_for_simulation()
+
+# «+»: un solo Pickup en el grupo de entrada.
+PLUS = {"format": "gd-brainfuck-triggers", "entryGroup": 1, "items": [], "groups": [],
+        "triggers": [{"id": 1, "type": "Pickup", "group": 1, "item": 1, "count": 1, "override": False}]}
+
+ALLOWED_KEYS = {"1", "2", "3", "36", "57", "62", "87", "80", "77", "51", "63", "56", "88"}
+
+
+class TestValidation(unittest.TestCase):
+
+    def test_example_is_valid(self):
+        self.assertEqual(validate_document(EXAMPLE), [])
+
+    def test_errors_are_explicit(self):
+        doc = copy.deepcopy(PLUS)
+        del doc["triggers"][0]["item"]
+        self.assertTrue(any("'item'" in e for e in validate_document(doc)))
+        doc = copy.deepcopy(EXAMPLE)
+        count = next(t for t in doc["triggers"] if t["type"] == "Count")
+        count["mode"] = "distinto"
+        self.assertTrue(any("'mode'" in e for e in validate_document(doc)))
+        doc["triggers"][0]["group"] = 1000
+        self.assertTrue(any("fuera de 1..999" in e for e in validate_document(doc)))
+        doc = copy.deepcopy(PLUS)
+        del doc["entryGroup"]
+        self.assertTrue(any("entryGroup" in e for e in validate_document(doc)))
+        doc = copy.deepcopy(PLUS)
+        doc["triggers"][0]["count"] = True
+        self.assertTrue(any("'count'" in e for e in validate_document(doc)))
+
+    def test_count_without_spawn_is_allowed(self):
+        doc = copy.deepcopy(EXAMPLE)
+        next(t for t in doc["triggers"] if t["type"] == "Count")["spawn"] = None
+        self.assertEqual(validate_document(doc), [])
+
+
+class TestProposal(unittest.TestCase):
+
+    def test_example_is_blocked_without_hypotheses(self):
+        proposal = propose(EXAMPLE)
+        self.assertFalse(proposal.ok)
+        self.assertEqual(proposal.objects, [])
+        reasons = " ".join(b.reason for b in proposal.blockers)
+        for needed in ("Multi Trigger", "Instant Count", "Spawn Triggered"):
+            self.assertIn(needed, reasons)
+
+    def test_plus_uses_only_verified_keys(self):
+        proposal = propose(PLUS)
+        self.assertTrue(proposal.ok, proposal.blockers)
+        self.assertEqual(proposal.objects, [
+            "1,1268,2,45,3,15,36,1,51,1",
+            "1,1817,2,105,3,315,57,1,62,1,36,1,80,1,77,1",
+        ])
+
+    def test_overrides(self):
+        proposal = propose(EXAMPLE, HYP)
+        self.assertTrue(proposal.ok)
+        self.assertEqual(sum("override inicial" in n for n in proposal.notes), 3)
+        # Un override fuera del grupo de entrada no tiene equivalente en 2.1.
+        doc = copy.deepcopy(EXAMPLE)
+        pickup = next(t for t in doc["triggers"] if t["type"] == "Pickup" and t["group"] != doc["entryGroup"])
+        pickup["override"] = True
+        blocked = propose(doc, HYP)
+        self.assertFalse(blocked.ok)
+        self.assertTrue(any(b.trigger_id == pickup["id"] for b in blocked.blockers))
+
+    def test_shape_of_objects(self):
+        objects = [LevelObject.parse(r, i) for i, r in enumerate(propose(EXAMPLE, HYP).objects)]
+        for obj in objects:
+            self.assertTrue(set(obj.keys()) <= ALLOWED_KEYS, obj.serialize())
+            self.assertEqual(obj.get("36"), "1")
+        for obj in objects[1:]:
+            self.assertEqual(obj.get("62"), "1")
+            self.assertIsNotNone(obj.get("57"))
+        # X creciente en el orden del programa: el orden por secciones de GD no lo altera.
+        self.assertEqual([o.index for o in section_order(objects)], [o.index for o in objects])
+        self.assertTrue(all(o.get("51") not in (None, "0") for o in objects if o.object_id in ("1268", "1811")))
+
+
+class TestSimulation(unittest.TestCase):
+
+    def test_web_simulator_port(self):
+        result = simulate_web(EXAMPLE)
+        self.assertTrue(result.finished)
+        self.assertEqual({k: result.items[k] for k in (1, 2, 3)}, {1: 3, 2: 4, 3: 7})
+
+    def test_proposal_preserves_result_under_hypotheses(self):
+        cells = [i["item"] for i in EXAMPLE["items"]]
+        gd = simulate_gd(propose(EXAMPLE, HYP).objects, HYP)
+        self.assertTrue(same_result(simulate_web(EXAMPLE), gd, cells))
+        self.assertTrue(same_result(simulate_web(PLUS), simulate_gd(propose(PLUS).objects, Assumptions()), [1]))
+
+    def test_without_multi_trigger_the_loop_breaks(self):
+        cells = [i["item"] for i in EXAMPLE["items"]]
+        no_multi = Assumptions(None, HYP.instant_count_modes, True)
+        gd = simulate_gd(propose(EXAMPLE, HYP).objects, no_multi)
+        self.assertFalse(same_result(simulate_web(EXAMPLE), gd, cells))
+
+
+class TestCurrentConverterContract(unittest.TestCase):
+    """Fallos conocidos de converter.py (reports/fase5-propuesta-conversor.md).
+
+    expectedFailure: documentan el comportamiento actual sin romper la batería.
+    Cuando se corrija el conversor, pasarán («unexpected success») y habrá que
+    quitar el decorador.
+    """
+
+    def setUp(self):
+        self.pairs = list(zip(EXAMPLE["triggers"], convert_triggers(EXAMPLE["triggers"])))
+
+    @unittest.expectedFailure
+    def test_count_targets_the_spawn_group(self):
+        for trigger, obj in self.pairs:
+            if trigger["type"] == "Count":
+                self.assertEqual(obj.get(51), trigger["spawn"])
+
+    @unittest.expectedFailure
+    def test_triggers_keep_their_own_group(self):
+        for trigger, obj in self.pairs:
+            self.assertEqual(obj.get(57), trigger["group"])
+
+    @unittest.expectedFailure
+    def test_triggers_are_spawn_triggered_and_have_36(self):
+        for _, obj in self.pairs:
+            self.assertEqual((obj.get(62), obj.get(36)), (1, 1))
+
+    @unittest.expectedFailure
+    def test_count_comparisons_use_a_comparing_trigger(self):
+        modes = {t["mode"] for t in EXAMPLE["triggers"] if t["type"] == "Count"}
+        self.assertIn("larger", modes)
+        for trigger, obj in self.pairs:
+            if trigger["type"] == "Count" and trigger["mode"] != "equals":
+                self.assertNotEqual(obj[1], 1611)  # el Count de 2.1 no tiene modo
+
+    def test_documented_current_output(self):
+        # Lo que hace hoy (no cambia hasta que se decida corregirlo).
+        count = next(obj for t, obj in self.pairs if t["type"] == "Count")
+        self.assertEqual(count[51], 0)  # el valor de comparación acaba en 51
+        self.assertNotIn(57, count)
+
+
+if __name__ == "__main__":
+    unittest.main()
