@@ -193,4 +193,12 @@ Evidencia de inject16: `output/gd22-despues-inject16/` (`fc006247…`, 100/100 o
 `output/CCLocalLevels_22_inject17.dat` (`76c71b4d…`, commit `292b49e`) copiado a los dos
 `CCLocalLevels*.dat` con GD cerrado; antes, el guardado = `output/gd22-despues-inject16/`.
 Contadores Fa Fb Fc Ft Ga Gb Gc Gt Ha Hb Hc Ht K.
-Observado (en curso, mensajes del usuario): pendiente.
+Observado (mensaje del usuario): **Fa 3, Fb 4, Fc 7, Ft 0; Ga 3, Gb 4, Gc 7, Gt 0; Ha 0, Hb 4,
+Hc «de 200 a 300 subiendo», Ht 3; K 5.**
+
+- **La corrección funciona** (F y G, este último con las comprobaciones de 8 bits): primer
+  programa Brainfuck correcto en GD 2.2 (c = a + b, a = 3, b = 4).
+- H coincide con la predicción del modelo nuevo (a = 0, b = 4, c sin parar, tmp = 3) y no con
+  la del antiguo (3, 4, 7, 0): **verificado jugando que el Activate Group del Instant Count
+  ejecuta el grupo en el acto**, antes del siguiente trigger del grupo (en orden de X).
+- Siguiente: llevar `defer_exits` al conversor y el modelo nuevo al simulador.
