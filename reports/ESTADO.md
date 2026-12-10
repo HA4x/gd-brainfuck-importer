@@ -9,8 +9,11 @@
 > **inject7 (GD 2.2, `reports/fase4-resultados-inject7-gd22.md`):** verificado jugando Toggle
 > (apaga), Move (Y positivo = arriba), Spawn → Toggle «Spawn Triggered» de otro grupo, Pickup +
 > Count encadenados; controles correctos (6/6 casos). GD 2.2 añade la
-> clave 155 a todos los objetos (significado sin identificar). Guardado activo: inject7 tal como lo
-> dejó GD (`757e949b…` en los dos archivos); restaurar `output/gd22-antes-inject7b/` con autorización.
+> clave 155 a todos los objetos (significado sin identificar).
+>
+> **Guardado activo (2026-12-10):** restaurado desde `output/gd22-antes-inject7b/`: los dos
+> `CCLocalLevels*.dat` = `0cc0085f…` (con el nivel vacío INJECT7). Estado anterior a la
+> restauración guardado en `output/gd22-antes-restaurar-inject7/`. `CCGameManager*.dat` sin tocar.
 
 ## Verificado en el juego (GD 2.1, Linux + Bottles)
 
