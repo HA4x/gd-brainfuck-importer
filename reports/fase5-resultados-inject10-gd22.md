@@ -135,7 +135,9 @@ y `CCLocalLevels2.dat` con GD cerrado; antes se comprobó que el guardado seguí
 `output/gd22-despues-inject14/` (copia para volver atrás). `CCGameManager*.dat` sin tocar.
 Casos: V0 (control = L2), V1 (vuelta 0.04 s), V2 (0.02 s), V3 (triggers al principio), V4 (3 Pickup),
 V5 (entrada por grupo de preparación), P (programa S1 con vuelta 0.1 s) → Pa, Pc; Z (control).
-Observado: pendiente.
+Observado (en curso, mensajes del usuario):
+
+- «v6 v7 ya están desaparecidos directamente» → V6 y V7 llegan a 0 antes de que pase el jugador.
 
 ## Resultado de inject15
 
@@ -153,4 +155,6 @@ desaparece al llegar»**.
 `output/CCLocalLevels_22_inject16.dat` (`38c16877…`, commit `870987b`) copiado a los dos
 `CCLocalLevels*.dat` con GD cerrado; antes, el guardado = `output/gd22-despues-inject15/`.
 Contadores 1615 (Sa Sb Sc St Pa Pb Pc Pt V6 V7 K, K = control con 5), bloques V6, V7, Z.
-Observado: pendiente.
+Observado (en curso, mensajes del usuario):
+
+- «v6 v7 ya están desaparecidos directamente» → V6 y V7 llegan a 0 antes de que pase el jugador.
