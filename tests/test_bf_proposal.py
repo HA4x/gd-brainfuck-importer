@@ -268,6 +268,11 @@ class TestVerifiedLoopsGD22(unittest.TestCase):
         extra = [LevelObject.parse(o) for o in full.objects[len(bare.objects):]]
         self.assertEqual([o.object_id for o in extra], ["1615", "914"] * 3)
         self.assertFalse(any(o.groups for o in extra))
+        # Disposición legible jugando (inject16–19): contador y 105, etiqueta y 165, 150 de separación.
+        counters = [o for o in extra if o.object_id == "1615"]
+        self.assertEqual({o.y for o in counters}, {105.0})
+        self.assertEqual({o.y for o in extra if o.object_id == "914"}, {165.0})
+        self.assertEqual([float(b.x) - float(a.x) for a, b in zip(counters, counters[1:])], [150.0, 150.0])
 
     def test_simulator_reproduces_inject16_and_inject17(self):
         from dataclasses import replace

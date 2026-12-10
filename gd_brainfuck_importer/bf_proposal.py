@@ -206,7 +206,9 @@ def _pairs(*items: Any) -> str:
 
 
 COUNTER, TEXT = "1615", "914"
-COUNTER_SPACING = 60
+# Disposición que se leyó bien JUGANDO en inject16–19 (en inject20, a y 165 con 60 de separación,
+# quedaban altos y se solapaban): contador a y 105, etiqueta 60 más arriba, 150 entre contadores.
+COUNTER_Y, COUNTER_LABEL_Y, COUNTER_SPACING = 105, 165, 150
 MAX_COUNTERS = 16
 _HIDDEN_CELL = __import__("re").compile(r"^(tmp|ctl)\d+$")
 _OUTPUT_NOTE = __import__("re").compile(r"Salida: Item Display del Item (\d+)")
@@ -367,8 +369,8 @@ def propose(document: dict[str, Any], assumptions: Assumptions = Assumptions(),
             x0 = last_x + 150
             for i, (item, label) in enumerate(cells):
                 x = format_number(x0 + COUNTER_SPACING * i)
-                objects.append(_pairs(1, COUNTER, 2, x, 3, format_number(y - 150), 80, item))
-                objects.append(_label(x, format_number(y - 90), label))
+                objects.append(_pairs(1, COUNTER, 2, x, 3, COUNTER_Y, 80, item))
+                objects.append(_label(x, str(COUNTER_LABEL_Y), label))
             notes.append(f"{len(cells)} contador(es) a partir de x={format_number(x0)}: "
                          + ", ".join(f"{label} (item {item})" for item, label in cells))
     return Proposal(objects, [], notes)
