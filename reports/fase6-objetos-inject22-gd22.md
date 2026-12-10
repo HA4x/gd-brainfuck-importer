@@ -94,3 +94,7 @@ Hay 237 objetos.
 Estado al prepararlo: GD abierto; el guardado = inject22b (`fb1fe829…`, escrito a las 23:09:53).
 Se instala cuando el usuario cierre GD. Antes se guarda la evidencia en
 `output/gd22-despues-inject22b/`, y la base de inject23 es esa evidencia.
+
+Usuario: «vamos a dejarlo para otro momento igual si puedes publica la actualización». inject23
+queda aplazado y sin instalar; el guardado no se ha tocado. Se publica la v0.6.0. Sus formas usan
+solo piezas verificadas, pero ninguna forma compuesta se ha visto todavía en el juego.
