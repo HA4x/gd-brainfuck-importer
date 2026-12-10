@@ -14,6 +14,7 @@ from __future__ import annotations
 import json
 import queue
 import threading
+import webbrowser
 import tkinter as tk
 from collections import Counter
 from pathlib import Path
@@ -31,7 +32,7 @@ from .object_importer import (
     ImportOptions,
     level_objects,
 )
-from . import __version__, ui_theme
+from . import __version__, ui_theme, updates
 from .safe_io import list_backups, sha256_file
 from .save_file import SaveFile
 from .save_format import decode_save_bytes
@@ -70,7 +71,7 @@ SIDEBAR_WIDTH = 236
 
 
 class ImporterApp(tk.Tk):
-    def __init__(self, autoload: bool = False):
+    def __init__(self, autoload: bool = False, check_updates: bool = False):
         super().__init__()
         self.title("GD Brainfuck Importer")
         self.geometry("1200x800")
@@ -82,6 +83,8 @@ class ImporterApp(tk.Tk):
             pass
         self.settings = load_settings()
         self.advanced = tk.BooleanVar(value=bool(self.settings.get("advanced", False)))
+        self.notify_updates = tk.BooleanVar(value=bool(self.settings.get("check_updates", True)))
+        self.available_update = None
 
         # Estado
         self.ws: Workspace | None = None
@@ -101,6 +104,38 @@ class ImporterApp(tk.Tk):
         self._drain_id = self.after(100, self._drain_log)
         if autoload:
             self.after(150, self.autoload_save)
+        if check_updates and self.notify_updates.get():
+            self.after(800, self.check_updates)
+
+    # -- aviso de nueva versión -------------------------------------------------
+    def check_updates(self):
+        """Pregunta a GitHub en segundo plano; si hay una versión nueva, la anuncia."""
+        result: list = []
+        thread = threading.Thread(target=lambda: result.append(updates.check_for_update()), daemon=True)
+        thread.start()
+
+        def poll():
+            if thread.is_alive():
+                self.after(300, poll)
+            elif result and result[0]:
+                self.show_update(result[0])
+        self.after(300, poll)
+
+    def show_update(self, release):
+        self.available_update = release
+        self.update_version.configure(text=f"Versión {release.version} disponible")
+        self.update_box.pack(side="bottom", fill="x", padx=12, pady=(0, 12))
+        self.log(f"Hay una versión nueva: {release.version} (tienes la {__version__}) · {release.url}")
+
+    def open_update(self):
+        if self.available_update:
+            webbrowser.open(self.available_update.url)
+
+    def toggle_update_notice(self):
+        self.settings["check_updates"] = self.notify_updates.get()
+        save_settings(self.settings)
+        if not self.notify_updates.get():
+            self.update_box.pack_forget()
 
     def autoload_save(self):
         """Abre (solo lectura) el guardado de GD si está en su sitio habitual."""
@@ -148,8 +183,23 @@ class ImporterApp(tk.Tk):
         foot.pack(side="bottom", fill="x")
         ttk.Checkbutton(foot, text="Modo avanzado", variable=self.advanced, style="SideSwitch.TCheckbutton",
                         command=self.toggle_mode).pack(anchor="w")
+        ttk.Checkbutton(foot, text="Avisar de versiones nuevas", variable=self.notify_updates,
+                        style="SideSwitchSmall.TCheckbutton", command=self.toggle_update_notice).pack(
+            anchor="w", pady=(8, 0))
         ttk.Label(foot, text=f"Versión {__version__}", style="Version.TLabel").pack(anchor="w", pady=(10, 0))
         ttk.Frame(side, style="Line.TFrame", height=1).pack(side="bottom", fill="x")
+
+        # Aviso de nueva versión (oculto hasta que GitHub diga que hay una)
+        self.update_box = ttk.Frame(side, style="Card.TFrame", padding=(14, 12))
+        head = ttk.Frame(self.update_box)
+        head.pack(fill="x")
+        ttk.Label(head, text=t.icon("import"), style="IconPurple.TLabel").pack(side="left")
+        self.update_version = ttk.Label(head, text="", style="Strong.TLabel")
+        self.update_version.pack(side="left", padx=(8, 0))
+        ttk.Label(self.update_box, text=f"Tienes la {__version__}.", style="CardMuted.TLabel").pack(
+            anchor="w", pady=(4, 10))
+        ttk.Button(self.update_box, text="Descargar", style="AccentSmall.TButton",
+                   command=self.open_update).pack(fill="x")
 
         main = ttk.Frame(self, style="Bg.TFrame")
         main.pack(side="left", fill="both", expand=True)
@@ -1215,7 +1265,7 @@ class ToolsTab(ttk.Frame):
 
 
 def main() -> int:
-    ImporterApp(autoload=True).mainloop()
+    ImporterApp(autoload=True, check_updates=True).mainloop()
     return 0
 
 

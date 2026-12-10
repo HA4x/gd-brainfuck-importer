@@ -381,6 +381,7 @@ def apply(root: tk.Tk) -> Theme:
             ("Button.label", {"sticky": "nsew"})]})]})]
     style.layout("TButton", button_layout("Btn.bg"))
     style.layout("Accent.TButton", button_layout("Accent.bg"))
+    style.layout("AccentSmall.TButton", button_layout("Accent.bg"))
     style.layout("Ghost.TButton", [("Button.padding", {"sticky": "nsew", "children": [
         ("Button.label", {"sticky": "nsew"})]})])
     style.layout("Card.TFrame", [("Card.bg", {"sticky": "nsew"})])
@@ -391,7 +392,8 @@ def apply(root: tk.Tk) -> Theme:
         ("Combo.arrow", {"side": "right", "sticky": ""}),
         ("Combobox.padding", {"sticky": "nsew", "children": [("Combobox.textarea", {"sticky": "nsew"})]})]})])
     for name, ind in (("TCheckbutton", "Check.ind"), ("TRadiobutton", "Radio.ind"),
-                      ("Switch.TCheckbutton", "Switch.ind"), ("SideSwitch.TCheckbutton", "Switch.ind")):
+                      ("Switch.TCheckbutton", "Switch.ind"), ("SideSwitch.TCheckbutton", "Switch.ind"),
+                      ("SideSwitchSmall.TCheckbutton", "Switch.ind")):
         style.layout(name, [(ind, {"side": "left", "sticky": ""}), ("Checkbutton.padding", {
             "sticky": "nsew", "children": [("Checkbutton.label", {"sticky": "nsew"})]})])
     for orient, sticky in (("Vertical", "ns"), ("Horizontal", "we")):
@@ -407,6 +409,8 @@ def apply(root: tk.Tk) -> Theme:
     style.map("TButton", foreground=[("disabled", c["dim"])], background=any_state)
     style.configure("Accent.TButton", foreground="#ffffff", padding=(22, 12), font=(F, 11, "bold"))
     style.map("Accent.TButton", foreground=[("disabled", c["dim"])], background=any_state)
+    style.configure("AccentSmall.TButton", foreground="#ffffff", padding=(12, 6), font=(F, 10, "bold"))
+    style.map("AccentSmall.TButton", foreground=[("disabled", c["dim"])], background=any_state)
     style.configure("Ghost.TButton", foreground=c["purple2"], background=c["panel"], padding=(6, 4),
                     font=(F, 10, "bold"))
     style.map("Ghost.TButton", foreground=[("disabled", c["dim"]), ("active", c["text"])],
@@ -420,10 +424,12 @@ def apply(root: tk.Tk) -> Theme:
               foreground=[("disabled", c["dim"])])
     style.configure("Big.TCombobox", padding=(12, 8), font=(F, 11))
     for name, bg in (("TCheckbutton", c["panel"]), ("TRadiobutton", c["panel"]),
-                     ("Switch.TCheckbutton", c["panel"]), ("SideSwitch.TCheckbutton", c["side"])):
+                     ("Switch.TCheckbutton", c["panel"]), ("SideSwitch.TCheckbutton", c["side"]),
+                     ("SideSwitchSmall.TCheckbutton", c["side"])):
         style.configure(name, background=bg, foreground=c["text"], padding=(10, 3, 0, 3))
         style.map(name, background=[("active", bg)], foreground=[("disabled", c["dim"])])
     style.configure("SideSwitch.TCheckbutton", font=(F, 10, "bold"))
+    style.configure("SideSwitchSmall.TCheckbutton", font=(F, 9), foreground=c["muted"])
 
     style.configure("TFrame", background=c["panel"])
     style.configure("Bg.TFrame", background=c["bg"])

@@ -126,6 +126,28 @@ class TestSimpleMode(AppTestCase):
         self.addCleanup(again.destroy)
         self.assertTrue(again.advanced.get())
 
+    def test_update_notice(self):
+        from gd_brainfuck_importer.app import ImporterApp
+        from gd_brainfuck_importer.updates import Release
+        app = self.app
+        self.assertFalse(app.update_box.winfo_manager())       # oculto por defecto
+        opened = []
+        with mock.patch("gd_brainfuck_importer.updates.check_for_update",
+                        return_value=Release("99.0.0", "https://example.invalid/r", "v99")), \
+                mock.patch("webbrowser.open", side_effect=opened.append):
+            app.check_updates()
+            self.wait(lambda: app.update_box.winfo_manager())
+            self.assertIn("99.0.0", app.update_version.cget("text"))
+            app.open_update()
+        self.assertEqual(opened, ["https://example.invalid/r"])
+
+        app.notify_updates.set(False)
+        app.toggle_update_notice()
+        self.assertFalse(app.update_box.winfo_manager())
+        again = ImporterApp(check_updates=True)
+        self.addCleanup(again.destroy)
+        self.assertFalse(again.notify_updates.get())            # se recuerda
+
     def test_levels_marked_and_empty_one_preselected(self):
         simple = self.open()
         self.assertEqual(simple.level_counts, {"k_0": 0, "k_1": 2})

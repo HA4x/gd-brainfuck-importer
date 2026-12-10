@@ -64,6 +64,13 @@ Copias de seguridad, copias validadas y ajustes se guardan en `%LOCALAPPDATA%\GD
 (Windows) o `~/.local/share/gd-brainfuck-importer/` (Linux). Se puede cambiar con la variable de
 entorno `GD_BF_IMPORTER_HOME`.
 
+### Aviso de versiones nuevas
+
+Al arrancar, la app consulta la última release publicada en GitHub (una petición a
+`api.github.com`, sin datos del usuario). Si es más nueva que la instalada, la barra lateral
+muestra «Versión X disponible» con un botón que abre la página de descarga. Sin conexión no
+pasa nada. Se desactiva con el interruptor «Avisar de versiones nuevas».
+
 ## Flujo seguro (modo avanzado)
 
 1. **Inicio → Abrir…** el `CCLocalLevels.dat` (mejor una copia).
