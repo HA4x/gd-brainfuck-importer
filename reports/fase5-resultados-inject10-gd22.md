@@ -101,3 +101,29 @@ A, C, T y L0 se quedan.
 - S2: el programa completo con la vuelta al bucle como primer Spawn de cada grupo → S2a, S2c.
 - S3: el bucle L2 con un segundo Spawn en el cuerpo antes de la vuelta.
 - Z: control.
+
+## Resultado de inject14
+
+Evidencia: `output/gd22-despues-inject14/` (`CCLocalLevels.dat` = `93a55213…`; 109/109 objetos,
+mismo orden, única diferencia la clave 155 que GD 2.2 añade al guardar). Comparación:
+`output/gd22-despues-inject14.compare.md`. Observado (mensaje del usuario, 18:23): **«S3 está ya
+desaparecido, Z desaparece antes de llegar a él justo, los demás no desaparecen»**.
+
+| Caso | Observado | Lectura |
+|---|---|---|
+| S1a, S1c | se quedan | el programa sin comprobaciones de 8 bits (un Spawn por cuerpo) falla igual |
+| S2a, S2c | se quedan | con la vuelta como primer Spawn falla igual |
+| S3 | ya no estaba al llegar | el bucle con DOS Spawn en el cuerpo se repite hasta 0 |
+| Z | desaparece | control correcto |
+
+**Descartado: «GD solo ejecuta el primer Spawn de cada grupo»** (S3 lo contradice y S1 falla sin
+varios Spawn). El fallo del programa está en algo que diferencia S1 de S3 (= L2):
+
+1. retardo de la vuelta: 0.04 s (y 0.02 s en la entrada) en el programa, 0.1 s en S3;
+2. posición: triggers del programa al principio del nivel (x 105–825, y 315), los de S3 al final;
+3. el cuerpo del programa tiene 3 Pickup, el de S3 uno;
+4. entrada: el programa entra por un grupo de preparación (Pickup Override + Spawn 0.02 s, todo
+   Spawn Triggered); S3 por triggers de contacto.
+
+Nota: inject11 probó 0.02 s y 0.1 s, y inject12 (K3) la posición, pero sin 87, así que no
+distinguen nada. Siguiente: inject15 separa las cuatro diferencias.
