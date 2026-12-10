@@ -91,10 +91,12 @@ Verificado con guardados reales de GD 2.1 (Linux + Bottles) y GD 2.2:
 | Importar objetos conservando claves, valores y orden; otros niveles intactos | **verificado en el juego** (inject3 + «Save and Exit», `reports/fase1-comparacion-inject3.md`) |
 | `108`: GD lo renumera al guardar (identificador por nivel) | observado en el juego; significado exacto en hipótesis |
 | Significado de 6, 4/5, 32, 21/22, 41/43, 57, 20/61, 24/25… | **hipótesis**: prueba preparada (inject4) |
-| `51`/`71` grupo objetivo | **hipótesis** con evidencia estadística fuerte (`reports/fase4-triggers-analisis.md`) |
+| `71` segundo grupo | **hipótesis** con evidencia estadística fuerte (`reports/fase4-triggers-analisis.md`) |
 | Pulse (1006): 51 es grupo solo con `52=1` (si no, canal de color) | **hipótesis** con evidencia fuerte |
-| Comportamiento de Toggle, Move, Spawn, Pickup, Count | **pendiente**: prueba preparada (inject5) |
-| `80` item, nombres de triggers | **hipótesis** |
+| GD conserva Toggle, Move, Spawn, Pickup y Count escritos por el importador | **verificado en el juego** (inject5) |
+| Campos del editor de 51, 80, 77, 62, 28/29 (×3), 10, 30 en esos triggers | **verificado en el editor** (inject5) |
+| Comportamiento de esos triggers al jugar | **pendiente**: prueba preparada (inject6) |
+| `80` en objetos que no son Pickup/Count, nombres de triggers | **hipótesis** |
 | Claves que genera el conversor gd-brainfuck (Pickup/Spawn/Count) | **hipótesis**: Fase 1 |
 | Guardados de macOS (AES), archivos `.gmd` | no soportados |
 
