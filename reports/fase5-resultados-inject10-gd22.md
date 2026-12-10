@@ -304,3 +304,22 @@ Evidencia de inject21: `output/gd22-despues-inject21/` (`628998f7…`): 108/108 
 orden; las únicas diferencias son de GD al guardar: `155=1` en los triggers, **`155=2` en los
 contadores (1615) y textos (914)** (nuevo: el valor de 155 depende del tipo de objeto) y claves
 reordenadas en los 28 Instant Count. Ninguna propiedad del programa cambia.
+
+## Prueba de la app: modo sencillo, importado por el usuario (2026-12-10 21:39)
+
+El usuario abrió la interfaz nueva (`78a1d5b`) y, con GD cerrado, importó el ejemplo
+(`gd-brainfuck-triggers.json`, c = a + b) en «Unnamed 0» (vacío) con «Importar en Geometry Dash».
+Captura: «Captura de pantalla 2026-12-10 214000» (61 objetos, «Listo», botón «Deshacer»).
+
+| Archivo | SHA-256 | Nota |
+|---|---|---|
+| `CCLocalLevels.dat` (21:39:44) | `26c0c28899b6b105…` | = copia validada `%LOCALAPPDATA%\GD Brainfuck Importer\guardados validados\CCLocalLevels-20261210-213939.dat` |
+| `CCLocalLevels2.dat` (19:52:40) | `f6bddd5259243660…` | sin tocar (= `output/gd22-despues-inject21/`) |
+| copia de seguridad `CCLocalLevels.20261210-213944-875393.dat` | `628998f7ac584cd8…` | = `output/gd22-despues-inject21/CCLocalLevels.dat` |
+
+Es la primera vez en GD 2.2 que solo se sustituye `CCLocalLevels.dat` (en las inject se
+instalaban los dos). Pregunta: ¿carga GD el nivel con el programa? Esperado: a 3, b 4, c 7, tmp 0.
+Observado (mensajes del usuario): pendiente.
+
+Detalle de interfaz visto en la captura: tras importar, el paso 3 avisa «Este nivel ya tiene 61
+objeto(s)…», que confunde justo después de un éxito.
