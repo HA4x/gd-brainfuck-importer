@@ -22,6 +22,9 @@ HYPOTHESIS = "hipótesis"
 # Edit Object / Edit Group. Verifica la correspondencia clave → campo, NO
 # el comportamiento al jugar.
 EDITOR = "visto en el editor"
+# Comportamiento comprobado jugando el nivel (con casos de control), no solo
+# la correspondencia con un campo del editor.
+PLAYED = "verificado jugando"
 
 KEY_OBJECT_ID = "1"
 KEY_X = "2"
@@ -52,16 +55,25 @@ KEYS: dict[str, KeyInfo] = {
         KeyInfo("57", "grupos del objeto (lista separada por '.')", EDITOR,
                 "Edit Group en GD 2.1: Toggle T7 «Group ID 3» (inject5); bloque A «Group ID 1» y su "
                 "etiqueta de texto sin grupo (inject6); GD conserva 57 al reescribir (inject3–5)"),
-        KeyInfo("51", "grupo objetivo de un trigger", EDITOR,
+        KeyInfo("51", "grupo objetivo de un trigger", PLAYED,
                 "inject5 (GD 2.1): «Group ID» en Toggle y Spawn, «Target Group ID» en Move, «Target ID» en "
-                "Count; efecto al jugar sin verificar"),
+                "Count; GD 2.2 jugando: Toggle, Move, Spawn, Count e Instant Count actúan sobre ese grupo "
+                "(inject7, inject8)"),
         KeyInfo("77", "cantidad (Pickup «Count») / valor objetivo (Count «Target Count»)", EDITOR,
                 "inject5 (GD 2.1): Pickup «Count 3», Count «Target Count 3»; GD omite el valor 0"),
-        KeyInfo("62", "Spawn Triggered", EDITOR,
-                "inject5 (GD 2.1): casilla marcada con 62=1 (T7), desmarcada sin 62; en Future Funk 2 "
-                "siempre aparece con 57 (376/376)"),
-        KeyInfo("56", "Activate Group (Toggle, Count)", HYPOTHESIS,
-                "inject5 (GD 2.1): casilla desmarcada sin 56; 56=1 no probado"),
+        KeyInfo("62", "Spawn Triggered", PLAYED,
+                "inject5 (GD 2.1) y inject7 (GD 2.2): casilla marcada con 62=1; GD 2.2 jugando: un Toggle "
+                "con 62=1 al final del nivel se ejecuta cuando lo lanza un Spawn (inject7 C) o un Instant "
+                "Count con 56=1 (inject8)"),
+        KeyInfo("56", "Activate Group (Toggle, Count, Instant Count)", PLAYED,
+                "sin 56: casilla desmarcada (2.1 y 2.2) y el Toggle apaga el grupo (inject7 A); 56=1 en "
+                "Instant Count: ejecuta los triggers Spawn Triggered del grupo objetivo (inject8 J, GD 2.2)"),
+        KeyInfo("88", "modo de comparación del Instant Count (1811)", PLAYED,
+                "GD 2.2 jugando (inject8, con controles): sin 88 = igual, 88=1 = mayor que, 88=2 = menor "
+                "que; en el editor sin comprobar"),
+        KeyInfo("155", "añadida por GD 2.2 a todos los objetos al guardar", OBSERVED,
+                "inject7 e inject8: valores distintos según el objeto y el nivel; significado sin "
+                "identificar; el importador no la escribe"),
         KeyInfo("28", "Move X (guardado = valor del editor × 3)", EDITOR,
                 "inject5 (GD 2.1): 28=0 → «Move X 0»; 4142/4142 valores en 2.1 son múltiplos de 3"),
         KeyInfo("29", "Move Y (guardado = valor del editor × 3)", EDITOR,

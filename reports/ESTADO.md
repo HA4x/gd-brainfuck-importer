@@ -11,9 +11,13 @@
 > Count encadenados; controles correctos (6/6 casos). GD 2.2 añade la
 > clave 155 a todos los objetos (significado sin identificar).
 >
-> **Guardado activo (2026-12-10):** restaurado desde `output/gd22-antes-inject7b/`: los dos
-> `CCLocalLevels*.dat` = `0cc0085f…` (con el nivel vacío INJECT7). Estado anterior a la
-> restauración guardado en `output/gd22-antes-restaurar-inject7/`. `CCGameManager*.dat` sin tocar.
+> **inject8 (GD 2.2, `reports/fase4-resultados-inject8-gd22.md`):** verificado jugando que el
+> Instant Count compara con 88 (sin 88 = igual, 1 = mayor, 2 = menor) y que su Activate Group (56=1)
+> ejecuta los triggers Spawn Triggered del grupo objetivo (6/6 casos). Pendiente: casillas de los
+> Pickup con 449 y 139 en el editor; Multi Trigger (87).
+>
+> **Guardado activo:** inject8b tal como lo dejó GD (`e2e03282…`; secundario `75fe0cd2…`). Restaurar
+> desde `output/gd22-antes-inject8b/` con autorización. `CCGameManager*.dat` nunca se tocan.
 
 ## Verificado en el juego (GD 2.1, Linux + Bottles)
 
