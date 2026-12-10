@@ -35,9 +35,10 @@
 
 ## Estado del guardado activo de GD
 
-`CCLocalLevels.dat` y `CCLocalLevels2.dat` = inject6 tal como lo dejó GD (`d04fed87…`, copiados a
-`output/`), **no el original**. Original en BK5 (`fee1fa9d…`). La restauración de los dos archivos
-espera la autorización del usuario.
+**Restaurado** (2026-12-10 13:52): `CCLocalLevels.dat` y `CCLocalLevels2.dat` = BK5 = original
+(`fee1fa9d…`), los dos coherentes. Lo que escribió GD durante inject6 está en `output/`.
+Manifiesto `output/manifiesto_antes_restaurar.sha256`: 14/14 antes y después.
+`CCGameManager*.dat` no se tocaron (no contienen niveles).
 
 ## Hipótesis (no verificadas)
 
@@ -53,8 +54,9 @@ espera la autorización del usuario.
 
 ## Pendiente
 
-1. Jugar inject6 en modo normal y anotar A–F (está instalado; no hace falta reinstalar), y después
-   restaurar BK5 en los dos archivos.
+1. Comportamiento de los triggers al jugar: reinstalar inject6 (pasos 0–1 de
+   `reports/procedimiento-inject6.md`, partiendo ahora del original `fee1fa9d…`), jugar en modo
+   normal, anotar A–F y restaurar los dos archivos.
 1b. Anotar (si se recuerdan o repitiendo inject4) las observaciones de inject4.
 2. Crear «BF KEYS REF» con los casos B–E y analizarlo con `ref_analysis`.
 3. Con 1 y 2 verificados: corregir `converter.py` (grupo propio 57, 36, 62, Count con `spawn`,

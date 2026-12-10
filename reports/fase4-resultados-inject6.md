@@ -55,3 +55,9 @@ archivos de GD. Manifiesto `output/manifiesto_antes_inject6.sha256`: 11/11 antes
   (`d04fed87…`, igual al instalado en objetos), así que se puede hacer **antes de restaurar** sin
   reinstalar nada.
 - Después, restaurar BK5 en los dos archivos (procedimiento-inject6, paso 4) con autorización.
+
+## Restauración (13:52)
+
+Con GD cerrado, manifiesto 14/14 y las dos evidencias comprobadas con `cmp`, se copió BK5 sobre
+`CCLocalLevels.dat` y `CCLocalLevels2.dat`: los dos dan `fee1fa9d…`; manifiesto 14/14 después.
+Para la prueba en modo Play hay que reinstalar inject6.
