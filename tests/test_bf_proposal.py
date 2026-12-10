@@ -223,5 +223,58 @@ class TestCurrentConverterContract(unittest.TestCase):
         self.assertNotIn(57, count)
 
 
+class TestVerifiedLoopsGD22(unittest.TestCase):
+    """Anclado a observaciones JUGANDO (reports/fase5-resultados-inject10-gd22.md, inject16/17)."""
+
+    A = Assumptions.verified_gd22_loops()
+
+    def test_example_converts_and_finishes_with_the_right_result(self):
+        proposal = propose(EXAMPLE, self.A)
+        self.assertTrue(proposal.ok, proposal.blockers)
+        result = simulate_gd(proposal.objects, self.A)
+        self.assertTrue(result.finished)
+        self.assertEqual([result.items.get(i, 0) for i in (1, 2, 3, 4)], [3, 4, 7, 0])
+        self.assertTrue(same_result(result, simulate_web(EXAMPLE), (1, 2, 3, 4)))
+
+    def test_exit_goes_first_and_through_a_delayed_spawn(self):
+        objects = [LevelObject.parse(o, i) for i, o in enumerate(propose(EXAMPLE, self.A).objects)]
+        by_group = {}
+        for o in objects:
+            for g in o.groups:
+                by_group.setdefault(g, []).append(o)
+        checked = 0
+        for members in by_group.values():
+            counts = sorted((o for o in members if o.object_id == "1811"), key=lambda o: float(o.x))
+            if len(counts) == 2 and counts[1].get("88") == "1" and counts[0].get("88") is None:
+                checked += 1
+                trampoline = by_group[int(counts[0].get("51"))]
+                self.assertEqual([(o.object_id, o.get("63")) for o in trampoline], [("1268", "0.02")])
+        self.assertEqual(checked, 3)
+
+    def test_simulator_reproduces_inject16_and_inject17(self):
+        from dataclasses import replace
+        from gd_brainfuck_importer import trigger_test
+        from gd_brainfuck_importer.bf_proposal import simulate_gd_until
+        raw = replace(self.A, defer_exits=None)
+        cases = {c.name: c for c in trigger_test.CASES_V11 + trigger_test.CASES_V12}
+        state = lambda name, base: [simulate_gd_until(cases[name].objects, raw, 9).items.get(base + i, 0)
+                                    for i in range(4)]
+        # inject16: a = 1, b = 4, tmp = 2 y c subiendo (≈ 200 y pico en S).
+        s, p = state("S", 31), state("P", 81)
+        self.assertEqual((s[0], s[1], s[3]), (1, 4, 2))
+        self.assertEqual((p[0], p[1], p[3]), (1, 4, 2))
+        self.assertGreater(s[2], 200)
+        self.assertGreater(s[2], p[2])
+        # inject17: F y G correctos; H: a = 0, b = 4, tmp = 3 y c subiendo.
+        self.assertEqual(state("F", 31), [3, 4, 7, 0])
+        self.assertEqual(state("G", 61), [3, 4, 7, 0])
+        h = state("H", 81)
+        self.assertEqual((h[0], h[1], h[3]), (0, 4, 3))
+        self.assertGreater(h[2], 200)
+        # El modelo antiguo (activación diferida) daba 3, 4, 7, 0 en S y en H: no describe GD.
+        old = simulate_gd(list(cases["H"].objects), Assumptions.gd22_with_multi_trigger())
+        self.assertEqual([old.items.get(81 + i, 0) for i in range(4)], [3, 4, 7, 0])
+
+
 if __name__ == "__main__":
     unittest.main()

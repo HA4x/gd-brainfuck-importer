@@ -685,35 +685,9 @@ def counter_cases() -> tuple[TriggerCase, ...]:
 # comprobaciones ven el mismo valor. reorder_only: solo el orden (el modelo
 # predice que no basta en este programa).
 def defer_exits(document: dict, delay: float = 0.02, reorder_only: bool = False) -> dict:
-    import copy
-    doc = copy.deepcopy(document)
-    triggers = doc["triggers"]
-    next_group = max(g["id"] for g in doc.get("groups", [])) + 1
-    next_id = max(t["id"] for t in triggers) + 1
-    extra: list[dict] = []
-    by_group: dict[int, list[dict]] = {}
-    for t in triggers:
-        by_group.setdefault(t["group"], []).append(t)
-    result = []
-    for group in dict.fromkeys(t["group"] for t in triggers):
-        ts = by_group[group]
-        counts = [t for t in ts if t["type"] == "Count"]
-        bodies = [t for t in counts if t["mode"] == "larger" and t["target"] == 0]
-        exits = [t for t in counts if t["mode"] == "equals" and t["target"] == 0
-                 and any(b["item"] == t["item"] for b in bodies) and t.get("spawn") is not None]
-        rest = [t for t in ts if t not in exits]
-        if exits and not reorder_only:
-            for e in exits:
-                trampoline = next_group
-                next_group += 1
-                doc.setdefault("groups", []).append({"id": trampoline, "note": f"Salida diferida de {e['note']}"})
-                extra.append({"type": "Spawn", "group": trampoline, "target": e["spawn"], "delay": delay,
-                              "note": "Salida diferida", "id": next_id})
-                next_id += 1
-                e["spawn"] = trampoline
-        result += exits + rest
-    doc["triggers"] = result + extra
-    return doc
+    """Alias de bf_proposal.defer_loop_exits (la corrección vive en el conversor)."""
+    from .bf_proposal import defer_loop_exits
+    return defer_loop_exits(document, delay, reorder_only)
 
 
 def fix_cases() -> tuple[TriggerCase, ...]:

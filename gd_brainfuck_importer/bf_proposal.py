@@ -12,6 +12,11 @@ Claves usadas sin suposiciones (vistas en el editor de GD 2.1, inject5/6):
   77 Count / Target Count · 63 sin valor = Delay 0 · 36 (presente en todo
   trigger que escribe GD).
 
+GD 2.2: todas estas hipótesis están ya verificadas JUGANDO, más el orden de
+ejecución (el Instant Count activa su grupo en el acto). El conjunto completo es
+Assumptions.verified_gd22_loops(), con el que el ejemplo c = a + b dio 3, 4, 7, 0
+en el juego (inject17). Todavía no conectado a la app.
+
 Hipótesis que hay que aceptar expresamente (Assumptions):
   - 87 = Multi Trigger: sin ella, un trigger lanzado por Spawn solo actuaría
     una vez y los bucles no funcionarían.
@@ -108,6 +113,23 @@ class Assumptions:
     repeats_without_multi: bool = False     # los triggers lanzados se repiten sin 87
     override_key: str | None = None         # casilla Override del Pickup
     max_group: int = MAX_GROUP_21
+    # Verificado jugando en inject16/17 (GD 2.2): el Activate Group del Instant Count ejecuta
+    # el grupo EN EL ACTO, antes del siguiente trigger del grupo (orden de X), y un Spawn con
+    # retardo pendiente que se reactiva reinicia la espera (modelo que reproduce inject16).
+    instant_activation: bool = False
+    # Retardo de la «salida diferida» de los bucles (None = no se aplica): ver defer_loop_exits.
+    defer_exits: float | None = None
+
+    @classmethod
+    def verified_gd22_loops(cls) -> "Assumptions":
+        """Todo lo verificado JUGANDO en GD 2.2 hasta inject17: programa c = a + b correcto.
+
+        verified_gd22 + 87 = Multi Trigger (inject13: los bucles con 87 se repiten) + activación
+        en el acto del Instant Count (inject16/17) + salida de bucle primero y diferida 0.02 s
+        (inject17: F y G = 3, 4, 7, 0).
+        """
+        return replace(cls.verified_gd22(), multi_trigger_key="87", instant_activation=True,
+                       defer_exits=0.02)
 
     @classmethod
     def verified_gd22(cls) -> "Assumptions":
@@ -183,6 +205,50 @@ def _pairs(*items: Any) -> str:
     return ",".join(str(i) for i in items)
 
 
+def defer_loop_exits(document: dict[str, Any], delay: float = 0.02,
+                     reorder_only: bool = False) -> dict[str, Any]:
+    """Copia del JSON con cada salida de bucle evaluada primero y lanzada con retardo.
+
+    Por qué (verificado en inject16/17): el Instant Count ejecuta su grupo en el acto. En una
+    comprobación de bucle «> 0 → cuerpo» seguida de «= 0 → salir», el cuerpo pone la celda a 0
+    y la salida, evaluada justo después, sale con el bucle aún vivo. Con la salida PRIMERO y
+    pasando por un Spawn con retardo (grupo «trampolín» nuevo), las dos comprobaciones ven el
+    mismo valor y la salida ocurre después. Solo con el orden no basta si el código de después
+    del bucle cambia la celda (reorder_only, solo para pruebas).
+    """
+    import copy
+    doc = copy.deepcopy(document)
+    triggers = doc["triggers"]
+    used = [g["id"] for g in doc.get("groups", [])] + [doc.get("entryGroup") or 0]
+    for t in triggers:
+        used += [t["group"], t.get("target") if t["type"] == "Spawn" else 0, t.get("spawn") or 0]
+    next_group = max(v for v in used if isinstance(v, int)) + 1
+    next_id = max((t["id"] for t in triggers if isinstance(t.get("id"), int)), default=0) + 1
+    by_group: dict[Any, list[dict]] = {}
+    for t in triggers:
+        by_group.setdefault(t["group"], []).append(t)
+    result: list[dict] = []
+    extra: list[dict] = []
+    for group in dict.fromkeys(t["group"] for t in triggers):
+        ts = by_group[group]
+        counts = [t for t in ts if t["type"] == "Count"]
+        bodies = [t for t in counts if t["mode"] == "larger" and t["target"] == 0]
+        exits = [t for t in counts if t["mode"] == "equals" and t["target"] == 0
+                 and any(b["item"] == t["item"] for b in bodies) and t.get("spawn") is not None]
+        if exits and not reorder_only:
+            for e in exits:
+                doc.setdefault("groups", []).append(
+                    {"id": next_group, "note": f"Salida diferida: {e.get('note', '')}".strip()})
+                extra.append({"type": "Spawn", "group": next_group, "target": e["spawn"], "delay": delay,
+                              "note": "Salida diferida", "id": next_id})
+                e["spawn"] = next_group
+                next_group += 1
+                next_id += 1
+        result += exits + [t for t in ts if t not in exits]
+    doc["triggers"] = result + extra
+    return doc
+
+
 def propose(document: dict[str, Any], assumptions: Assumptions = Assumptions(),
             start_x: float = 105.0, y: float = 315.0, step: float = 30.0,
             entry_x: float = 45.0) -> Proposal:
@@ -190,9 +256,19 @@ def propose(document: dict[str, Any], assumptions: Assumptions = Assumptions(),
     errors = validate_document(document, assumptions.max_group)
     if errors:
         return Proposal([], [Blocker(None, e) for e in errors])
-    triggers = document["triggers"]
     blockers: list[Blocker] = []
     notes: list[str] = []
+    if assumptions.defer_exits is not None:
+        before = len(document["triggers"])
+        document = defer_loop_exits(document, assumptions.defer_exits)
+        added = len(document["triggers"]) - before
+        if added:
+            notes.append(f"{added} salida(s) de bucle evaluadas primero y diferidas "
+                         f"{format_number(assumptions.defer_exits)} s (inject17)")
+        errors = validate_document(document, assumptions.max_group)
+        if errors:
+            return Proposal([], [Blocker(None, e) for e in errors], notes)
+    triggers = document["triggers"]
     safe_overrides = overrides_as_additions(document)
     has_counts = any(t["type"] == "Count" for t in triggers)
     relaunched_groups = has_counts or any(
@@ -301,6 +377,8 @@ def simulate_web(document: dict[str, Any], limit: int = 200_000) -> SimResult:
 
 def simulate_gd(raw_objects: Sequence[str], assumptions: Assumptions, limit: int = 200_000) -> SimResult:
     """Interpreta objetos GD con las HIPÓTESIS indicadas (no es el motor de GD)."""
+    if assumptions.instant_activation:
+        return _simulate_gd_instant(raw_objects, assumptions, limit)
     objects = [LevelObject.parse(r, i) for i, r in enumerate(raw_objects)]
     modes = {v: k for k, v in (assumptions.instant_count_modes or {}).items()}
     by_group: dict[int, list[LevelObject]] = {}
@@ -339,6 +417,92 @@ def simulate_gd(raw_objects: Sequence[str], assumptions: Assumptions, limit: int
                 if ok and obj.get("56") == "1" and assumptions.activate_spawns:
                     queue.push(time, int(obj.get("51")))
     return SimResult(items, events, not queue.items)
+
+
+def _simulate_gd_instant(raw_objects: Sequence[str], assumptions: Assumptions,
+                         limit: int, max_time: float | None = None) -> SimResult:
+    """Modelo verificado en inject16/17 (GD 2.2).
+
+    - Los triggers de un grupo se ejecutan en orden de X.
+    - El Activate Group de un Instant Count ejecuta el grupo EN EL ACTO (antes del siguiente
+      trigger del grupo que lo contiene).
+    - Un Spawn con retardo que se reactiva mientras espera reinicia la espera (la anterior
+      se pierde).
+    Reprodujo exactamente inject16 (a = 1, b = 4, tmp = 2, c sin parar) e inject17 (F, G, H).
+    """
+    import heapq
+    objects = [LevelObject.parse(r, i) for i, r in enumerate(raw_objects)]
+    modes = {v: k for k, v in (assumptions.instant_count_modes or {}).items()}
+    multi = assumptions.multi_trigger_key
+    by_group: dict[int, list[LevelObject]] = {}
+    for obj in objects:
+        if obj.get("62") == "1":
+            for g in obj.groups:
+                by_group.setdefault(g, []).append(obj)
+    for members in by_group.values():
+        members.sort(key=lambda o: (float(o.x), o.index))
+    items: dict[int, int] = {}
+    fired: set[int] = set()
+    queue: list[tuple[float, int, int, int | None]] = []
+    pending: dict[int, int] = {}
+    seq = 0
+    events = 0
+
+    def push(time: float, group: int, source: int | None) -> None:
+        nonlocal seq
+        seq += 1
+        if source is not None:
+            pending[source] = seq
+        heapq.heappush(queue, (round(time * 1e6) / 1e6, seq, group, source))
+
+    def run(group: int, time: float, depth: int) -> None:
+        nonlocal events
+        events += 1
+        if events > limit or depth > 1000:
+            return
+        for obj in by_group.get(group, []):
+            if (obj.index in fired and not assumptions.repeats_without_multi
+                    and not (multi and obj.get(multi) == "1")):
+                continue
+            fired.add(obj.index)
+            item = int(obj.get("80") or 0)
+            amount = float(obj.get("77") or 0)
+            if obj.object_id == PICKUP:
+                if assumptions.override_key and obj.get(assumptions.override_key) == "1":
+                    items[item] = int(amount)
+                else:
+                    items[item] = items.get(item, 0) + int(amount)
+            elif obj.object_id == SPAWN:
+                push(time + float(obj.get("63") or 0), int(obj.get("51")), obj.index)
+            elif obj.object_id == INSTANT_COUNT:
+                mode = modes.get(obj.get(assumptions.mode_key), "equals")
+                v = items.get(item, 0)
+                ok = {"equals": v == amount, "larger": v > amount, "smaller": v < amount}[mode]
+                if ok and obj.get("56") == "1" and assumptions.activate_spawns:
+                    run(int(obj.get("51")), time, depth + 1)
+
+    for obj in sorted((o for o in objects if o.get("62") != "1"), key=lambda o: float(o.x)):
+        if obj.object_id == SPAWN:
+            push(0, int(obj.get("51")), None)
+    while queue and events < limit:
+        time, token, group, source = heapq.heappop(queue)
+        if max_time is not None and time > max_time:
+            heapq.heappush(queue, (time, token, group, source))
+            break
+        if source is not None:
+            if pending.get(source) != token:
+                continue  # la espera se reinició: esta activación se perdió
+            del pending[source]
+        run(group, time, 0)
+    return SimResult(items, events, not queue)
+
+
+def simulate_gd_until(raw_objects: Sequence[str], assumptions: Assumptions, seconds: float,
+                      limit: int = 2_000_000) -> SimResult:
+    """Estado a los `seconds` segundos (para comparar con lo que se ve en el juego)."""
+    if not assumptions.instant_activation:
+        raise ValueError("simulate_gd_until solo existe para el modelo con activación en el acto")
+    return _simulate_gd_instant(raw_objects, assumptions, limit, max_time=seconds)
 
 
 def same_result(a: SimResult, b: SimResult, cells: Iterable[int]) -> bool:
