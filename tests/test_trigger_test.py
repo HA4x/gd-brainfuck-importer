@@ -89,6 +89,32 @@ class TestTriggerTest(unittest.TestCase):
         self.assertTrue(all(o.get("62") == "1" for o in editor_only))
         self.assertFalse(any(o.get("51") == "99" for o in objects))
 
+    def test_inject9_is_consistent(self):
+        objects = [LevelObject.parse(r, i) for i, r in enumerate(trigger_test.all_objects(trigger_test.CASES_V4))]
+        positions = [(o.x, o.y) for o in objects]
+        self.assertEqual(len(positions), len(set(positions)))
+        members = groups_defined(objects)
+        for obj in objects:
+            target = obj.get("51")
+            if target is not None:
+                self.assertIn(int(target), members, obj.serialize())
+        # El bucle M lleva 87 en todos sus triggers y el control N en ninguno.
+        def loop(groups):
+            return [o for o in objects if o.object_id in ("1817", "1268", "1811") and set(o.groups) & groups]
+        self.assertTrue(all(o.get("87") == "1" for o in loop({60, 61})))
+        self.assertTrue(all(o.get("87") is None for o in loop({64, 65})))
+        self.assertEqual(len(loop({60, 61})), 5)
+        self.assertEqual(len(loop({64, 65})), 4)
+        # Cada bloque tiene un único Toggle Spawn Triggered que lo apaga.
+        for block in (o for o in objects if o.object_id == "1"):
+            toggles = [o for o in objects if o.object_id == "1049" and o.get("51") == str(block.groups[0])]
+            self.assertEqual(len(toggles), 1)
+            self.assertEqual(toggles[0].get("62"), "1")
+        # Override: un solo Pickup con 139 y dos Instant Count de control (= 2 y = 7).
+        self.assertEqual(sum(o.get("139") == "1" for o in objects), 1)
+        self.assertEqual(sorted(o.get("77") for o in objects if o.object_id == "1811" and o.get("80") == "15"),
+                         ["2", "7"])
+
     def test_suite_option(self):
         with tempfile.TemporaryDirectory() as tmp:
             tmp = Path(tmp)

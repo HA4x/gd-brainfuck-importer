@@ -203,7 +203,76 @@ CASES_V3: tuple[TriggerCase, ...] = (
     ),
 )
 
-SUITES = {"inject5": CASES, "inject6": CASES_V2, "inject8": CASES_V3}
+# --------------------------------------------------------------------------
+# inject9 (GD 2.2): Multi Trigger (87) en un bucle y Override (139) del Pickup
+# --------------------------------------------------------------------------
+# Bucle M: Spawn (al pasar) → grupo 60 = {Pickup item 13 += 1; Spawn → 61 con
+# 0.1 s}; grupo 61 = {Instant Count item 13 < 3 → activa 60; item 13 = 3 →
+# activa 62 (Toggle → M); item 13 > 3 → activa 63 (Toggle → O)}. Todos con
+# 62 (Spawn Triggered) y 87 (Multi Trigger, hipótesis). Si 87 permite repetir,
+# el item llega a 3 y se para: M desaparece y O se queda.
+# Control N: el mismo bucle (item 14, grupos 64–66) SIN 87.
+# Override: item 15 += 5 (al pasar) y luego Pickup item 15 con 139=1 y
+# Count 2: si fija, item 15 = 2 → P desaparece; si suma, = 7 → R desaparece.
+def _spawned(x: float, group: int, body: str, multi: bool) -> str:
+    return f"1,{body.split(',', 1)[0]},2,{x:g},3,15,57,{group},62,1" + (",87,1" if multi else "") + \
+        ",36,1," + body.split(",", 1)[1]
+
+
+def _loop(item: int, g_body: int, g_check: int, g_done: int, multi: bool, x0: float) -> tuple[str, ...]:
+    return (
+        _spawned(x0, g_body, f"1817,80,{item},77,1", multi),
+        _spawned(x0 + 30, g_body, f"1268,51,{g_check},63,0.1", multi),
+        _spawned(x0 + 60, g_check, f"1811,80,{item},77,3,51,{g_body},56,1,88,2", multi),
+        _spawned(x0 + 90, g_check, f"1811,80,{item},77,3,51,{g_done},56,1", multi),
+    )
+
+
+CASES_V4: tuple[TriggerCase, ...] = (
+    TriggerCase(
+        "M", "bucle con 87 (Multi Trigger): item 13 += 1 cada 0.1 s mientras item 13 < 3; "
+             "item 13 = 3 → Toggle → bloque M",
+        ("1,1268,2,450,3,15,36,1,51,60",
+         *_loop(13, 60, 61, 62, True, 4500),
+         "1,1049,2,4620,3,15,57,62,62,1,36,1,51,72",
+         _block_v2(750, 72), _label_v2(750, "M")),
+        "Al pasar por x ≈ 450: ¿M desaparece (≈ 0.3 s después, antes de llegar a él) o se queda?",
+    ),
+    TriggerCase(
+        "O", "detector de exceso del bucle M: item 13 > 3 → Toggle → bloque O",
+        (_spawned(4650, 61, "1811,80,13,77,3,51,63,56,1,88,1", True),
+         "1,1049,2,4680,3,15,57,63,62,1,36,1,51,73",
+         _block_v2(900, 73), _label_v2(900, "O")),
+        "¿O se queda? (si desaparece, el bucle no se paró en 3)",
+    ),
+    TriggerCase(
+        "N", "control: el mismo bucle SIN 87 (item 14, grupos 64–66) → bloque N",
+        ("1,1268,2,1200,3,15,36,1,51,64",
+         *_loop(14, 64, 65, 66, False, 4800),
+         "1,1049,2,4920,3,15,57,66,62,1,36,1,51,74",
+         _block_v2(1500, 74), _label_v2(1500, "N")),
+        "Al pasar por x ≈ 1200: ¿N desaparece o se queda?",
+    ),
+    TriggerCase(
+        "P", "Override (139): item 15 += 5 (x=1950), Pickup item 15 = 2 con 139=1 (x=1980); "
+             "Instant Count item 15 = 2 → Toggle → bloque P",
+        ("1,1817,2,1950,3,15,36,1,80,15,77,5",
+         "1,1817,2,1980,3,15,36,1,80,15,77,2,139,1",
+         "1,1811,2,2010,3,15,36,1,80,15,77,2,51,67,56,1",
+         "1,1049,2,5100,3,15,57,67,62,1,36,1,51,75",
+         _block_v2(2250, 75), _label_v2(2250, "P")),
+        "Al pasar por x ≈ 2000: ¿P desaparece (Override fija el valor) o se queda?",
+    ),
+    TriggerCase(
+        "R", "control de P: Instant Count item 15 = 7 (lo que valdría si Override sumara) → bloque R",
+        ("1,1811,2,2040,3,15,36,1,80,15,77,7,51,68,56,1",
+         "1,1049,2,5130,3,15,57,68,62,1,36,1,51,76",
+         _block_v2(2400, 76), _label_v2(2400, "R")),
+        "¿R se queda? (si desaparece, Override sumó en vez de fijar)",
+    ),
+)
+
+SUITES = {"inject5": CASES, "inject6": CASES_V2, "inject8": CASES_V3, "inject9": CASES_V4}
 
 
 def all_objects(cases: tuple[TriggerCase, ...] = CASES) -> list[str]:
