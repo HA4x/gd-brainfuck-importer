@@ -50,8 +50,10 @@ Como 62 se conserva, la hipótesis «62 no se guarda» queda descartada en el ar
    Toggle se activó al pasar el jugador.
 2. El Spawn (`1,1268,…,51,3`) no lanzó el grupo 3.
 
-Siguiente comprobación: en el editor de 2.2, Edit Object del Toggle final (x=4200): ¿«Spawn
-Triggered» marcado? ¿Group ID 4? Y Edit Group: ¿grupo 3?
+**Editor de 2.2 (usuario):** el Toggle final tiene «Spawn Triggered» marcado, Group ID 4, y está
+en el grupo 3. La hipótesis 1 queda descartada: el objeto es exactamente el previsto (62, 57 y 51
+vistos en el editor de 2.2). Queda por aclarar el comportamiento: si C desapareció al pasar por el
+Spawn (x=1350, antes de llegar a C en x=1500) o de verdad al final del nivel (x=4200, después de F).
 
 ## Lo que significa para Brainfuck
 
