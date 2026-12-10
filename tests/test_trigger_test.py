@@ -293,6 +293,35 @@ class TestTriggerTest(unittest.TestCase):
         checks = [o for c in cases[7:] for o in parsed(c.objects)]
         self.assertFalse({g for s in sets for g in s[0]} & {g for o in checks for g in o.groups})
 
+    def test_inject16_counters(self):
+        from gd_brainfuck_importer.bf_proposal import Assumptions, simulate_gd
+        cases = trigger_test.CASES_V11
+        self.assertEqual([c.name for c in cases], ["S", "P", "V6", "V7", "Z", "K", "CNT"])
+        gd22 = Assumptions.gd22_with_multi_trigger()
+        parsed = lambda raws: [LevelObject.parse(r, i) for i, r in enumerate(raws)]
+        everything = trigger_test.all_objects(cases)
+        result = simulate_gd(everything, gd22)
+        expected = {31: 3, 32: 4, 33: 7, 34: 0, 81: 3, 82: 4, 83: 7, 84: 0, 61: 0, 62: 0}
+        self.assertEqual({k: result.items.get(k, 0) for k in expected}, expected)
+        # V6 junta las cuatro diferencias; V7 entra al principio del nivel.
+        v6 = parsed(cases[2].objects)
+        self.assertEqual({o.get("63") for o in v6 if o.object_id == "1268" and o.get("62")}, {"0.04", "0.02"})
+        self.assertEqual(sum(1 for o in v6 if o.object_id == "1817"
+                             and 261 in o.groups), 3)
+        self.assertEqual(min(float(o.x) for o in parsed(cases[3].objects)), 50)
+        # Contadores: 11, uno por item, con su etiqueta.
+        counters = [o for o in parsed(cases[6].objects) if o.object_id == "1615"]
+        self.assertEqual([int(o.get("80")) for o in counters], [31, 32, 33, 34, 81, 82, 83, 84, 61, 62, 21])
+        positions = [(o.x, o.y) for o in parsed(everything) if o.object_id != "914"]
+        self.assertEqual(len(positions), len(set(positions)))
+        writers = cases[:4]
+        sets = [({g for o in parsed(c.objects) for g in o.groups}, {o.get("80") for o in parsed(c.objects)} - {None})
+                for c in writers]
+        for i in range(len(sets)):
+            for j in range(i + 1, len(sets)):
+                self.assertFalse(sets[i][0] & sets[j][0], (writers[i].name, writers[j].name))
+                self.assertFalse(sets[i][1] & sets[j][1], (writers[i].name, writers[j].name))
+
     def test_suite_option(self):
         with tempfile.TemporaryDirectory() as tmp:
             tmp = Path(tmp)

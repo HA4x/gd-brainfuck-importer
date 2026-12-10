@@ -569,7 +569,8 @@ V_TAIL = "62,1,87,1,36,1"
 
 
 def _v_case(letter: str, n: int, block_x: float, what: str, delay: float = 0.1,
-            near: bool = False, pickups: int = 1, setup: bool = False) -> TriggerCase:
+            near: bool = False, pickups: int = 1, setup: bool = False,
+            start_x: float | None = None) -> TriggerCase:
     item, check, body, done, setup_g = 55 + n, 200 + 10 * n, 201 + 10 * n, 202 + 10 * n, 203 + 10 * n
     block_group = 260 + n
     x0, y = (105.0, 435.0) if near else (4830.0 + 200 * n, 15.0)
@@ -578,7 +579,7 @@ def _v_case(letter: str, n: int, block_x: float, what: str, delay: float = 0.1,
              (body, f"1817,80,{item},77,-1"),
              *[(body, f"1817,80,{65 + 2 * n + k},77,1") for k in range(pickups - 1)],
              (body, f"1268,51,{check},63,{delay:g}")]
-    start_x = 150 + 60 * n
+    start_x = 150 + 60 * n if start_x is None else start_x
     if setup:
         parts += [(setup_g, f"1817,80,{item},77,3,139,1"), (setup_g, f"1268,51,{check},63,0.02")]
         starters = [f"1,1268,2,{start_x:g},3,15,36,1,51,{setup_g}"]
@@ -622,6 +623,55 @@ def isolate_cases() -> tuple[TriggerCase, ...]:
     )
 
 
+# --------------------------------------------------------------------------
+# inject16 (GD 2.2): leer los valores del programa con contadores
+# --------------------------------------------------------------------------
+# inject15: V0–V5 se repiten (cada diferencia por separado no rompe el bucle)
+# y el programa falla también a 0.1 s. Lo de inject13 (a = 2, c = 1, tmp = 1)
+# era la predicción de un modelo, no una observación: con 87 no se ha visto
+# nunca el estado real. Aquí se muestra con objetos 1615 (contador; visto en
+# 7 niveles reales con 80 = item, SIN verificar jugando: K lo comprueba).
+#   S: programa S1 tal cual (vuelta 0.04 s), items 31–34.
+#   P: programa S1 con retardos × 2.5 (vuelta 0.1 s), items 81–84.
+#   V6: V0 con todas las diferencias juntas; V7: V0 con la entrada en x = 50.
+COUNTER_Y = 105
+
+
+def _counter(x: float, item: int, label: str) -> tuple[str, str]:
+    return f"1,1615,2,{x:g},3,{COUNTER_Y},80,{item}", _label_v2(x, label)
+
+
+def counter_cases() -> tuple[TriggerCase, ...]:
+    import json
+    from .bf_proposal import Assumptions, propose
+    document = json.loads(EXAMPLE_JSON.read_text(encoding="utf-8"))
+    gd22 = Assumptions.gd22_with_multi_trigger()
+    s = propose(remap_document(strip_wrap(document), 30, 30, 1), gd22, y=375, entry_x=75)
+    p = propose(remap_document(strip_wrap(document), 80, 140, 2.5), gd22, y=315, entry_x=45)
+    for proposal in (s, p):
+        if not proposal.ok:
+            raise ValueError(f"la propuesta tiene bloqueos: {proposal.blockers}")
+    names = ("a", "b", "c", "t")
+    labels = ([(31 + i, "S" + names[i]) for i in range(4)] + [(81 + i, "P" + names[i]) for i in range(4)]
+              + [(61, "V6"), (62, "V7"), (21, "K")])
+    counters = tuple(o for i, (item, label) in enumerate(labels) for o in _counter(3450 + 150 * i, item, label))
+    return (
+        TriggerCase("S", "programa S1 tal cual (vuelta 0.04 s; items 31–34, grupos 31–51)",
+                    tuple(s.objects), "Nada visible."),
+        TriggerCase("P", "programa S1 con retardos × 2.5 (vuelta 0.1 s; items 81–84, grupos 141–161)",
+                    tuple(p.objects), "Nada visible."),
+        _v_case("V6", 6, 2400, "V0 con todo junto: entrada por grupo de preparación, triggers al "
+                "principio, 3 Pickup, vuelta 0.04 s", delay=0.04, near=True, pickups=3, setup=True),
+        _v_case("V7", 7, 2700, "V0 con la entrada justo al empezar el nivel (x = 50 y 80)", start_x=50),
+        _check_case("Z", 3000, 20, 0, None, 9, "control: item 20 (nadie lo usa) = 0", "desaparece"),
+        TriggerCase("K", "control del contador: Pickup item 21 = 5 (Override) al pasar por x = 600",
+                    ("1,1817,2,600,3,15,36,1,80,21,77,5,139,1",), "El contador K debe mostrar 5."),
+        TriggerCase("CNT", "contadores (1615, 80 = item) de x = 3450 a 4950: Sa Sb Sc St Pa Pb Pc Pt V6 V7 K",
+                    counters, "Anota el número de cada contador (y si cambia mientras lo miras). "
+                    "Esperado: Sa 3, Sb 4, Sc 7, St 0, Pa 3, Pb 4, Pc 7, Pt 0, V6 0, V7 0, K 5."),
+    )
+
+
 SUITES = {"inject5": CASES, "inject6": CASES_V2, "inject8": CASES_V3, "inject9": CASES_V4,
           "inject12": CASES_V7}
 try:
@@ -635,8 +685,10 @@ try:
     SUITES["inject14"] = CASES_V9
     CASES_V10 = isolate_cases()
     SUITES["inject15"] = CASES_V10
+    CASES_V11 = counter_cases()
+    SUITES["inject16"] = CASES_V11
 except (OSError, ValueError):  # sin el ejemplo de la web no hay baterías inject10/11
-    CASES_V5 = CASES_V6 = CASES_V8 = CASES_V9 = CASES_V10 = ()
+    CASES_V5 = CASES_V6 = CASES_V8 = CASES_V9 = CASES_V10 = CASES_V11 = ()
 
 
 def all_objects(cases: tuple[TriggerCase, ...] = CASES) -> list[str]:
