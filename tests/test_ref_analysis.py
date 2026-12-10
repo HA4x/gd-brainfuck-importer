@@ -333,10 +333,18 @@ class TestRealSpecFile(unittest.TestCase):
     def test_bf_keys_ref_definition_is_valid(self):
         spec = ref_analysis.load_spec(ref_analysis.DEFAULT_CASES)
         self.assertEqual(spec.level, "BF KEYS REF")
-        self.assertEqual([c.id for c in spec.cases], ["A1", "A2", "A3", "A4"])
+        self.assertEqual([c.id for c in spec.cases],
+                         ["A1", "A2", "A3", "A4", "B1", "B2", "B3", "C1", "C2", "C3",
+                          "D1", "D2", "E1", "E2", "E3"])
         self.assertTrue(spec.case("A4").optional)
-        for case in spec.cases[1:]:
+        for case in spec.cases[1:4]:
             self.assertEqual(case.base, "A1")
+        seen = set()
+        for case in spec.cases:
+            # Cada base existe y aparece antes que el caso que la usa.
+            if case.base is not None:
+                self.assertIn(case.base, seen, case.id)
+            seen.add(case.id)
 
 
 def digest(path: Path) -> str:
