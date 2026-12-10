@@ -12,6 +12,7 @@ En el modo avanzado nada se escribe en disco sin una acción explícita:
 from __future__ import annotations
 
 import json
+import math
 import queue
 import threading
 import webbrowser
@@ -36,6 +37,7 @@ from . import __version__, ui_theme, updates
 from .safe_io import list_backups, sha256_file
 from .save_file import SaveFile
 from .save_format import decode_save_bytes
+from .shapes import UNIT, SpikeSphere, free_spot
 from .simple_view import SimpleView
 from .user_paths import backup_dir, find_save, load_settings, save_settings, validated_dir
 from .workspace import (
@@ -64,6 +66,7 @@ PAGES = {
     "levels": ("Importar niveles", "Copia niveles completos desde otro guardado", "levels"),
     "objects": ("Importar objetos", "Objetos de otro nivel, con sus dependencias", "objects"),
     "triggers": ("Importar triggers", "Solo triggers, con sus grupos", "triggers"),
+    "shapes": ("Formas", "Esfera de pinchos generada y colocada en tu nivel", "shapes"),
     "library": ("Biblioteca de niveles", "Todos los niveles del guardado y su contenido", "library"),
     "tools": ("Herramientas", "Formato, comprobaciones, SHA-256 y copias de seguridad", "tools"),
 }
@@ -176,7 +179,7 @@ class ImporterApp(tk.Tk):
         self.nav_advanced = ttk.Frame(side, style="Side.TFrame", padding=(12, 0))
         ttk.Label(self.nav_advanced, text="AVANZADO", style="SideSection.TLabel").pack(anchor="w", padx=12,
                                                                                         pady=(22, 6))
-        for key in ("home", "bf", "levels", "objects", "triggers", "library", "tools"):
+        for key in ("home", "bf", "levels", "objects", "triggers", "shapes", "library", "tools"):
             item(self.nav_advanced, key)
 
         foot = ttk.Frame(side, style="Side.TFrame", padding=(22, 14, 16, 18))
@@ -237,10 +240,12 @@ class ImporterApp(tk.Tk):
         self.tab_levels = LevelImportTab(self)
         self.tab_objects = ObjectImportTab(self, triggers_only=False)
         self.tab_triggers = ObjectImportTab(self, triggers_only=True)
+        self.tab_shapes = ShapesTab(self)
         self.tab_library = LibraryTab(self)
         self.tab_tools = ToolsTab(self)
         self.page_tabs = {"home": self.tab_home, "bf": self.tab_bf, "levels": self.tab_levels,
                           "objects": self.tab_objects, "triggers": self.tab_triggers,
+                          "shapes": self.tab_shapes,
                           "library": self.tab_library, "tools": self.tab_tools}
         for key, tab in self.page_tabs.items():
             self.notebook.add(tab, text=PAGES[key][0])
@@ -837,6 +842,154 @@ class BrainfuckTab(ttk.Frame):
         if confirm_plan(self.app, plan, name):
             ws.apply_objects(plan, slot)
             self.app.refresh_all()
+            self.app.status.set(f"{plan.count} objetos añadidos a «{name}» (sin guardar todavía)")
+
+
+class ShapesTab(ttk.Frame):
+    """Esfera de pinchos: parámetros, vista previa y «Añadir al nivel» (en memoria)."""
+
+    PREVIEW_SIZE = 300
+
+    def __init__(self, app: ImporterApp):
+        super().__init__(app.notebook, padding=12)
+        self.app = app
+        self.vars = {
+            "x": tk.StringVar(value="345"), "y": tk.StringVar(value="645"),
+            "radius": tk.StringVar(value="75"), "count": tk.StringVar(value="16"),
+            "phase": tk.StringVar(value="0"),
+        }
+        self.center_block = tk.BooleanVar(value=True)
+
+        form = ttk.Frame(self)
+        form.pack(side="left", fill="y", anchor="n")
+        ttk.Label(form, text="Esfera de pinchos", font=(app.fonts["family"], 14, "bold")).grid(
+            row=0, column=0, columnspan=3, sticky="w")
+        ttk.Label(form, text="Pinchos en círculo apuntando hacia fuera (giro verificado en GD 2.2).",
+                  style="Muted.TLabel").grid(row=1, column=0, columnspan=3, sticky="w", pady=(0, 10))
+
+        ttk.Label(form, text="Nivel:").grid(row=2, column=0, sticky="w")
+        self.target = ttk.Combobox(form, state="readonly", width=34)
+        self.target.grid(row=2, column=1, columnspan=2, sticky="we", padx=(6, 0))
+        app.target_widgets.append(self.target)
+
+        fields = (("Centro x:", "x"), ("Centro y:", "y"), ("Radio:", "radius"),
+                  ("Pinchos:", "count"), ("Giro inicial (°):", "phase"))
+        for row, (label, key) in enumerate(fields, start=3):
+            ttk.Label(form, text=label).grid(row=row, column=0, sticky="w", pady=3)
+            ttk.Entry(form, textvariable=self.vars[key], width=10).grid(row=row, column=1, sticky="w", padx=(6, 0))
+            self.vars[key].trace_add("write", lambda *_: self.redraw())
+        ttk.Button(form, text="Buscar hueco libre", command=self.find_spot).grid(row=3, column=2, rowspan=2,
+                                                                                sticky="w", padx=8)
+        ttk.Button(form, text="Usar radio recomendado", command=self.use_recommended).grid(row=5, column=2,
+                                                                                         sticky="w", padx=8)
+        ttk.Checkbutton(form, text="Bloque en el centro", variable=self.center_block,
+                        command=self.redraw).grid(row=8, column=0, columnspan=3, sticky="w", pady=(8, 0))
+
+        self.info = ttk.Label(form, text="", wraplength=380, justify="left")
+        self.info.grid(row=9, column=0, columnspan=3, sticky="w", pady=(10, 0))
+        ttk.Button(form, text="Añadir al nivel", style="Accent.TButton", command=self.add_to_level).grid(
+            row=10, column=0, columnspan=3, sticky="w", pady=(14, 0))
+        ttk.Label(form, text=(
+            "Se añade en memoria. Después, en «Guardado»: «Guardar cambios como…» y «Sustituir original…» "
+            "(con copia de seguridad)."), style="Muted.TLabel", wraplength=380, justify="left").grid(
+            row=11, column=0, columnspan=3, sticky="w", pady=(8, 0))
+
+        self.canvas = tk.Canvas(self, width=self.PREVIEW_SIZE, height=self.PREVIEW_SIZE, highlightthickness=1,
+                                highlightbackground=ui_theme.P["line"], background=ui_theme.P["input"])
+        self.canvas.pack(side="left", anchor="n", padx=(24, 0))
+        self.redraw()
+
+    def shape(self) -> SpikeSphere:
+        try:
+            values = {key: float(var.get().replace(",", ".")) for key, var in self.vars.items()}
+        except ValueError as exc:
+            raise ValueError("Centro, radio, pinchos y giro deben ser números") from exc
+        if values["count"] != int(values["count"]):
+            raise ValueError("El número de pinchos debe ser entero")
+        sphere = SpikeSphere(x=values["x"], y=values["y"], radius=values["radius"], count=int(values["count"]),
+                             center_block=self.center_block.get(), phase=values["phase"])
+        sphere.validate()
+        return sphere
+
+    def redraw(self):
+        canvas = self.canvas
+        canvas.delete("all")
+        try:
+            sphere = self.shape()
+        except ValueError as error:
+            self.info.configure(text=str(error), style="Error.TLabel")
+            return
+        size = self.PREVIEW_SIZE
+        left, bottom, right, top = sphere.bounds()
+        scale = (size - 30) / max(right - left, top - bottom)
+        half = UNIT / 2
+
+        def point(x, y):   # GD: y hacia arriba
+            return size / 2 + (x - sphere.x) * scale, size / 2 - (y - sphere.y) * scale
+
+        if sphere.center_block:
+            x0, y0 = point(sphere.x - half, sphere.y + half)
+            x1, y1 = point(sphere.x + half, sphere.y - half)
+            canvas.create_rectangle(x0, y0, x1, y1, fill="#000000", outline="#ffffff")
+        for x, y, rotation in sphere.spikes():
+            a = math.radians(rotation)   # giro horario: vector «arriba» girado
+            ux, uy = math.sin(a), math.cos(a)   # hacia donde apunta
+            px, py = uy, -ux                    # a lo largo de la base
+            tip = point(x + ux * half, y + uy * half)
+            b1 = point(x - ux * half + px * half, y - uy * half + py * half)
+            b2 = point(x - ux * half - px * half, y - uy * half - py * half)
+            canvas.create_polygon(*tip, *b1, *b2, fill="#000000", outline="#ffffff")
+        problems = sphere.warnings()
+        lines = [f"{len(sphere.object_strings())} objetos · radio recomendado: {sphere.recommended_radius():g}"]
+        lines += [f"⚠ {p}" for p in problems]
+        self.info.configure(text="\n".join(lines), style="Warn.TLabel" if problems else "TLabel")
+
+    def use_recommended(self):
+        try:
+            self.vars["radius"].set(f"{self.shape().recommended_radius():g}")
+        except ValueError as error:
+            messagebox.showerror("Formas", str(error), parent=self.app)
+
+    def find_spot(self):
+        ws = self.app.require_workspace()
+        if not ws:
+            return
+        try:
+            slot = self.slot()
+            sphere = self.shape()
+            existing = level_objects(ws.save.level(slot))
+        except Exception as error:  # noqa: BLE001
+            messagebox.showerror("Formas", str(error), parent=self.app)
+            return
+        x, y = free_spot(existing, sphere.radius)
+        self.vars["x"].set(f"{x:g}")
+        self.vars["y"].set(f"{y:g}")
+
+    def slot(self) -> str:
+        if not self.target.get():
+            raise ValueError("Elige un nivel")
+        return ImporterApp.slot_of(self.target.get())
+
+    def add_to_level(self):
+        ws = self.app.require_workspace()
+        if not ws:
+            return
+        try:
+            slot = self.slot()
+            sphere = self.shape()
+            objects = sphere.objects()
+            plan = ws.plan_objects(objects, [o.index for o in objects], slot,
+                                   ImportOptions(position_mode=POSITION_KEEP, include_dependencies=False))
+        except Exception as error:  # noqa: BLE001
+            messagebox.showerror("Formas", str(error), parent=self.app)
+            return
+        plan.warnings.extend(sphere.warnings())
+        name = ws.save.level(slot).name
+        if confirm_plan(self.app, plan, name):
+            ws.apply_objects(plan, slot)
+            self.app.refresh_all()
+            self.app.log(f"Esfera de pinchos ({sphere.count}, radio {sphere.radius:g}) en «{name}» "
+                         f"centrada en ({sphere.x:g}, {sphere.y:g})")
             self.app.status.set(f"{plan.count} objetos añadidos a «{name}» (sin guardar todavía)")
 
 

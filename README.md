@@ -64,6 +64,18 @@ Copias de seguridad, copias validadas y ajustes se guardan en `%LOCALAPPDATA%\GD
 (Windows) o `~/.local/share/gd-brainfuck-importer/` (Linux). Se puede cambiar con la variable de
 entorno `GD_BF_IMPORTER_HOME`.
 
+### Formas (modo avanzado)
+
+La página «Formas» genera una **esfera de pinchos**: pinchos en círculo apuntando hacia fuera,
+con un bloque opcional en el centro. Eliges nivel, centro, radio, número de pinchos y giro
+inicial; la vista previa se actualiza al escribir y avisa si los pinchos se montan (con «Usar radio
+recomendado» se arregla). «Buscar hueco libre» pone la forma a la derecha de todo lo que ya hay en
+el nivel. Se añade en memoria y se guarda como el resto del modo avanzado (copia validada y
+sustitución con copia de seguridad).
+
+Solo usa lo verificado en GD 2.2 (`reports/fase6-objetos-inject22-gd22.md`): pincho = objeto 8,
+clave 6 = giro en grados en sentido horario.
+
 ### Aviso de versiones nuevas
 
 Al arrancar, la app consulta la última release publicada en GitHub (una petición a

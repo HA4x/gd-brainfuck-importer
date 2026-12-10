@@ -102,6 +102,30 @@ class TestAdvancedMode(AppTestCase):
         self.assertFalse(self.errors())
 
 
+class TestShapes(AppTestCase):
+
+    def test_spike_sphere(self):
+        app = self.app
+        app.advanced.set(True)
+        app.toggle_mode()
+        app.open_target(self.save)
+        self.wait(lambda: app.ws is not None and not app.busy and not app.simple.counting)
+        app.go("shapes")
+        tab = app.tab_shapes
+        tab.target.set("k_1 · ORIGEN")
+        tab.vars["count"].set("8")
+        tab.find_spot()
+        self.assertGreater(float(tab.vars["x"].get()), 45)
+        self.assertTrue(tab.canvas.find_all())                  # vista previa dibujada
+        tab.add_to_level()
+        objects = app.ws.save.level("k_1").content().objects
+        self.assertEqual(len(objects), 2 + 9)
+        self.assertTrue(any(o.startswith("1,8,") for o in objects))
+        tab.vars["radius"].set("abc")
+        self.assertIn("números", tab.info.cget("text"))
+        self.assertFalse(self.errors())
+
+
 class TestSimpleMode(AppTestCase):
 
     def open(self):
