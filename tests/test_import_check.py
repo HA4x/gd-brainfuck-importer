@@ -16,6 +16,10 @@ from gd_brainfuck_importer.import_check import (
     build_sample_import,
     compare_evidence,
     compare_objects,
+    describe_order,
+    diff_editor_data,
+    possible_matches,
+    section_order,
     eligible,
     grid_positions,
     pick_sample,
@@ -158,6 +162,49 @@ class TestEvidence(SyntheticSave):
         comparisons, extra = compare_objects(expected, objs(["1,216,2,999,3,105"]))
         self.assertIsNone(comparisons[0].found)
         self.assertEqual(len(extra), 1)
+
+    def test_matching_prefers_exact_text_with_duplicates(self):
+        # Dos objetos en el mismo (ID, X, Y): no deben cruzarse.
+        expected = objs(["1,1,2,15,3,15,57,3", "1,1,2,15,3,15,57,4"])
+        found = objs(["1,1,2,15,3,15,57,4", "1,1,2,15,3,15,57,3"])
+        comparisons, extra = compare_objects(expected, found)
+        self.assertTrue(all(c.identical_text for c in comparisons))
+        self.assertEqual(extra, [])
+        # Sin texto idéntico, gana el candidato con más pares en común.
+        found = objs(["1,1,2,15,3,15,57,9", "1,1,2,15,3,15,57,4,6,90"])
+        comparisons, _ = compare_objects(expected[1:], found)
+        self.assertEqual(comparisons[0].found.get("57"), "4")
+
+    def test_numeric_normalization_is_equivalent(self):
+        comparisons, _ = compare_objects(objs(["1,1,2,15,3,105"]), objs(["1,1,2,15,3,105.0"]))
+        self.assertFalse(comparisons[0].same_properties)
+        self.assertTrue(comparisons[0].equivalent)
+        self.assertEqual(comparisons[0].normalized, {"3": ("105", "105.0")})
+        comparisons, _ = compare_objects(objs(["1,1,2,15,3,105,22,4"]), objs(["1,1,2,15,3,105"]))
+        self.assertFalse(comparisons[0].equivalent)
+
+    def test_order_by_sections(self):
+        # Esperado: columna 165 fila 1, columna 285 fila 1, columna 165 fila 2.
+        expected = objs(["1,1,2,165,3,105", "1,1,2,285,3,105", "1,1,2,165,3,255"])
+        self.assertEqual([o.index for o in section_order(expected)], [0, 2, 1])
+        gd_like = objs(["1,1,2,165,3,105", "1,1,2,165,3,255", "1,1,2,285,3,105"])
+        order = describe_order(compare_objects(expected, gd_like)[0])
+        self.assertFalse(order["same"])
+        self.assertTrue(order["sections"])
+        other = objs(["1,1,2,285,3,105", "1,1,2,165,3,105", "1,1,2,165,3,255"])
+        self.assertFalse(describe_order(compare_objects(expected, other)[0])["sections"])
+        # Negativos: se trunca hacia cero (-15 y 15 en la misma sección).
+        self.assertEqual([o.index for o in section_order(objs(["1,1,2,15,3,0", "1,1,2,-15,3,0"]))], [0, 1])
+
+    def test_editor_diff_and_possible_matches(self):
+        base = "kS38,1_40_6_1000|1_0_6_1001|,kA13,0"
+        diff = diff_editor_data(base, "kS38,1_40_6_1000|1_0_6_1001|1_255_6_1004|,kA13,0,kA15,0")
+        self.assertEqual(list(diff["channels"]["added"]), ["1004"])
+        self.assertEqual(diff["added"], {"kA15": "0"})
+        self.assertEqual(diff["changed"], {})
+        comparisons, extra = compare_objects(objs(["1,216,2,165,3,105"]), objs(["1,216,2,999,3,105"]))
+        self.assertEqual([(p, o.get("2")) for p, o in possible_matches(comparisons, extra)], [(0, "999")])
+        self.assertIsNone(comparisons[0].found)
 
     def test_compare_evidence_end_to_end(self):
         build_sample_import(self.input, "PRUEBA", "ORIGEN", self.output)

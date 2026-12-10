@@ -281,6 +281,17 @@ class ObjectComparison:
     def same_properties(self) -> bool:
         return self.found is not None and not (self.added or self.removed or self.changed)
 
+    @property
+    def normalized(self) -> dict[str, tuple[str, str]]:
+        """Cambios que solo son de escritura del número (105 → 105.0)."""
+        return {k: v for k, v in self.changed.items() if _numeric_equal(*v)}
+
+    @property
+    def equivalent(self) -> bool:
+        """Mismas propiedades salvo normalizaciones numéricas."""
+        return (self.found is not None and not (self.added or self.removed)
+                and len(self.normalized) == len(self.changed))
+
 
 def _numeric_equal(a: str, b: str) -> bool:
     try:
@@ -289,21 +300,45 @@ def _numeric_equal(a: str, b: str) -> bool:
         return False
 
 
+def _same_place(a: LevelObject, b: LevelObject) -> bool:
+    return (a.object_id == b.object_id
+            and _numeric_equal(a.get(KEY_X, ""), b.get(KEY_X, ""))
+            and _numeric_equal(a.get(KEY_Y, ""), b.get(KEY_Y, "")))
+
+
+def _shared_pairs(a: LevelObject, b: LevelObject) -> int:
+    return len(set(a.pairs) & set(b.pairs))
+
+
 def compare_objects(expected: Sequence[LevelObject], found: Sequence[LevelObject]) -> tuple[list[ObjectComparison], list[LevelObject]]:
-    """Empareja por (ID, X, Y) y compara propiedades. Devuelve los sobrantes."""
+    """Empareja y compara propiedades. Devuelve los sobrantes.
+
+    1.º texto idéntico; 2.º mismo (ID, X, Y), eligiendo el candidato con más
+    pares clave/valor en común (evita cruces si hay objetos repetidos).
+    """
     pool = list(found)
+    matches: dict[int, LevelObject] = {}
+    for position, exp in enumerate(expected):
+        text = exp.serialize()
+        for candidate in pool:
+            if candidate.serialize() == text:
+                matches[position] = candidate
+                pool.remove(candidate)
+                break
+    for position, exp in enumerate(expected):
+        if position in matches:
+            continue
+        candidates = [c for c in pool if _same_place(c, exp)]
+        if candidates:
+            best = max(candidates, key=lambda c: _shared_pairs(c, exp))
+            matches[position] = best
+            pool.remove(best)
+
     result = []
     for position, exp in enumerate(expected):
-        match = None
-        for candidate in pool:
-            if (candidate.object_id == exp.object_id
-                    and _numeric_equal(candidate.get(KEY_X, ""), exp.get(KEY_X, ""))
-                    and _numeric_equal(candidate.get(KEY_Y, ""), exp.get(KEY_Y, ""))):
-                match = candidate
-                break
+        match = matches.get(position)
         comparison = ObjectComparison(position, exp, match)
         if match is not None:
-            pool.remove(match)
             e, f = dict(exp.pairs), dict(match.pairs)
             comparison.added = {k: f[k] for k in f if k not in e}
             comparison.removed = {k: e[k] for k in e if k not in f}
@@ -312,6 +347,88 @@ def compare_objects(expected: Sequence[LevelObject], found: Sequence[LevelObject
             comparison.order_same = common == [k for k in match.keys() if k in e]
         result.append(comparison)
     return result, pool
+
+
+# Orden observado al guardar en GD 2.1: objetos agrupados por secciones de
+# 100 unidades de X (truncando hacia cero) y, dentro de cada sección, en el
+# orden en que estaban. Evidencia: Future Funk 2 cumple esto con 0
+# excepciones (y no con 95 ni 105); inject4 también. Es una observación del
+# formato, no una regla documentada de GD.
+GD_SECTION_WIDTH = 100.0
+
+
+def section_order(objects: Sequence[LevelObject], width: float = GD_SECTION_WIDTH) -> list[LevelObject]:
+    def section(obj: LevelObject) -> int:
+        try:
+            return int(float(obj.get(KEY_X, "0")) / width)
+        except ValueError:
+            return 0
+    return sorted(objects, key=section)  # sorted es estable
+
+
+def describe_order(comparisons: Sequence[ObjectComparison]) -> dict:
+    """Clasifica el orden de los objetos emparejados en la evidencia."""
+    pairs = [c for c in comparisons if c.found is not None]
+    by_evidence = sorted(pairs, key=lambda c: c.found.index)
+    evidence_positions = [c.position for c in by_evidence]
+    expected_positions = [c.position for c in pairs]
+    exp_by_obj = {id(c.expected): c.position for c in pairs}
+    sectioned = [exp_by_obj[id(o)] for o in section_order([c.expected for c in pairs])]
+    moved = [p for rank, p in enumerate(evidence_positions) if expected_positions[rank] != p]
+    return {
+        "same": evidence_positions == expected_positions,
+        "sections": evidence_positions == sectioned,
+        "moved": len(moved),
+        "evidence_positions": evidence_positions,
+    }
+
+
+def _editor_pairs(editor_data: str) -> dict[str, str]:
+    parts = editor_data.split(",")
+    return dict(zip(parts[0::2], parts[1::2]))
+
+
+def _color_entries(value: str) -> dict[str, str]:
+    """Entradas de kS38 separadas por '|', indexadas por su clave 6 (canal, hipótesis)."""
+    entries = {}
+    for i, entry in enumerate(e for e in value.split("|") if e):
+        items = entry.split("_")
+        fields = dict(zip(items[0::2], items[1::2]))
+        entries[fields.get("6", f"#{i}")] = entry
+    return entries
+
+
+def diff_editor_data(expected: str, found: str) -> dict:
+    a, b = _editor_pairs(expected), _editor_pairs(found)
+    result = {
+        "added": {k: b[k] for k in b if k not in a},
+        "removed": {k: a[k] for k in a if k not in b},
+        "changed": {k: (a[k], b[k]) for k in a if k in b and a[k] != b[k] and k != "kS38"},
+        "channels": {},
+    }
+    if a.get("kS38") != b.get("kS38"):
+        ca, cb = _color_entries(a.get("kS38", "")), _color_entries(b.get("kS38", ""))
+        result["channels"] = {
+            "added": {k: cb[k] for k in cb if k not in ca},
+            "removed": {k: ca[k] for k in ca if k not in cb},
+            "changed": {k: (ca[k], cb[k]) for k in ca if k in cb and ca[k] != cb[k]},
+        }
+    return result
+
+
+def possible_matches(comparisons: Sequence[ObjectComparison], extra: Sequence[LevelObject]) -> list[tuple[int, LevelObject]]:
+    """Objetos no encontrados ↔ sobrantes con el mismo ID (NO cuentan como encontrados)."""
+    pool = list(extra)
+    result = []
+    for c in comparisons:
+        if c.found is not None:
+            continue
+        same_id = [o for o in pool if o.object_id == c.expected.object_id]
+        if same_id:
+            best = max(same_id, key=lambda o: _shared_pairs(o, c.expected))
+            pool.remove(best)
+            result.append((c.position, best))
+    return result
 
 
 def compare_evidence(expected_path: Path, evidence_path: Path, target_level: str) -> dict:
@@ -340,8 +457,11 @@ def compare_evidence(expected_path: Path, evidence_path: Path, target_level: str
         "others": others,
         "metadata_diff": meta_diff,
         "editor_data_same": exp_entry.content().editor_data == ev_entry.content().editor_data,
+        "editor_diff": diff_editor_data(exp_entry.content().editor_data, ev_entry.content().editor_data),
         "order_same": [c.found.index for c in comparisons if c.found is not None]
                       == sorted(c.found.index for c in comparisons if c.found is not None),
+        "order": describe_order(comparisons),
+        "possible": possible_matches(comparisons, extra),
     }
 
 
@@ -425,14 +545,21 @@ def evidence_report(data: dict, expected_path: Path, evidence_path: Path) -> str
         f"- Esperado: `{expected_path}` (SHA-256 `{sha256_file(expected_path)}`)",
         f"- Evidencia: `{evidence_path}` (SHA-256 `{sha256_file(evidence_path)}`)",
         f"- Objetos encontrados: {len(found)}/{len(comps)} · objetos de más en la evidencia: {len(data['extra'])}",
-        f"- Mismo orden de objetos: {'sí' if data['order_same'] else 'no'}",
-        f"- Datos del editor iguales: {'sí' if data['editor_data_same'] else 'no (GD los reescribe al guardar)'}",
+        f"- Mismo orden de objetos: {'sí' if data['order_same'] else 'no'}"
+        + ("" if data["order"]["same"] else
+           f" · {data['order']['moved']} objetos cambian de posición · "
+           + ("coincide con el orden por secciones de 100 de X que se observa en GD 2.1"
+              if data["order"]["sections"] else "**no** se explica por secciones de 100 de X")),
+        f"- Datos del editor iguales: {'sí' if data['editor_data_same'] else 'no (ver detalle abajo)'}",
+        f"- Objetos equivalentes (iguales salvo números reescritos, p. ej. 105→105.0): "
+        f"{sum(c.equivalent for c in comps)}/{len(comps)}",
         "", "| # | ID | Encontrado | Texto idéntico | Propiedades iguales | Diferencias |", "|---|---|---|---|---|---|",
     ]
     for c in comps:
         diffs = [f"+{k}={v}" for k, v in c.added.items()]
         diffs += [f"-{k}={v}" for k, v in c.removed.items()]
-        diffs += [f"{k}: {a}→{b}" for k, (a, b) in c.changed.items()]
+        diffs += [f"{k}: {a}→{b}" + (" (solo formato numérico)" if _numeric_equal(a, b) else "")
+                  for k, (a, b) in c.changed.items()]
         if c.found is not None and not c.order_same:
             diffs.append("orden de claves distinto")
         lines.append(
@@ -440,6 +567,25 @@ def evidence_report(data: dict, expected_path: Path, evidence_path: Path) -> str
             f"{'sí' if c.identical_text else 'no'} | {'sí' if c.same_properties else 'no'} | "
             f"{', '.join(diffs) or '—'} |"
         )
+    if data.get("possible"):
+        lines += ["", "## Posibles correspondencias (mismo ID, posición distinta; NO cuentan como encontrados)", ""]
+        lines += [f"- #{pos + 1} ↔ `{obj.serialize()}`" for pos, obj in data["possible"]]
+    diff = data.get("editor_diff") or {}
+    if not data["editor_data_same"] and diff:
+        lines += ["", "## Datos del editor que cambió GD", ""]
+        for k, v in diff["added"].items():
+            lines.append(f"- añadida `{k}` = `{v}`")
+        for k, v in diff["removed"].items():
+            lines.append(f"- quitada `{k}` = `{v}`")
+        for k, (a, b) in diff["changed"].items():
+            lines.append(f"- `{k}`: `{a}` → `{b}`")
+        ch = diff.get("channels") or {}
+        for k, v in ch.get("added", {}).items():
+            lines.append(f"- kS38: entrada nueva con 6={k} (canal, hipótesis): `{v}`")
+        for k, v in ch.get("removed", {}).items():
+            lines.append(f"- kS38: entrada quitada con 6={k}: `{v}`")
+        for k, (a, b) in ch.get("changed", {}).items():
+            lines.append(f"- kS38: entrada 6={k}: `{a}` → `{b}`")
     lines += ["", "## Otros niveles", ""]
     lines += [f"- «{name}»: {'idéntico' if same else 'DISTINTO'}" for name, same in data["others"]]
     if data["metadata_diff"]:
