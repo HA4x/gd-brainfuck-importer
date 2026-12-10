@@ -319,7 +319,12 @@ Captura: «Captura de pantalla 2026-12-10 214000» (61 objetos, «Listo», botó
 
 Es la primera vez en GD 2.2 que solo se sustituye `CCLocalLevels.dat` (en las inject se
 instalaban los dos). Pregunta: ¿carga GD el nivel con el programa? Esperado: a 3, b 4, c 7, tmp 0.
-Observado (mensajes del usuario): pendiente.
+Observado (mensajes del usuario):
+
+- «si, se ven esas letras justo» (respuesta a «deberías ver a 3, b 4, c 7, tmp 0») → **correcto**.
+
+**Verificado jugando: el modo sencillo funciona de principio a fin, y GD 2.2 carga
+`CCLocalLevels.dat` aunque `CCLocalLevels2.dat` tenga datos antiguos** (como en GD 2.1, inject5/6).
 
 Detalle de interfaz visto en la captura: tras importar, el paso 3 avisa «Este nivel ya tiene 61
 objeto(s)…», que confunde justo después de un éxito.

@@ -14,6 +14,7 @@
 | inject18 | el ejemplo de la web importado con la app, de principio a fin | 3, 4, 7, 0 |
 | inject19 | multiplicación con bucles anidados, desbordamiento 8 bits (−1 → 255, 260 → 4), if/else desde pseudocódigo; los tres en el mismo nivel | 0 0 12 · 255 4 · 1 7 |
 | inject21 | contadores automáticos del importador: `p = a * b; print p` y la «A» en Brainfuck | 6 7 42 · 0 65 |
+| app (modo sencillo) | el usuario importa el ejemplo con «Importar en Geometry Dash»; solo se sustituye `CCLocalLevels.dat` (`CCLocalLevels2.dat` antiguo) | 3 4 7 0 |
 
 Hechos de GD 2.2 en los que se basa el conversor (`Assumptions.verified_gd22_loops()`), todos
 verificados jugando: Pickup (+/−, Override 139), Spawn con retardo (63), Instant Count con modos
