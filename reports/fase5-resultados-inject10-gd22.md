@@ -275,4 +275,8 @@ Observado (mensajes del usuario):
 
 - «me tuve que meter al editor para verlas bien porque están muy arriba» → los contadores
   automáticos (y 165, etiquetas y 225) no se ven bien jugando. En inject16–19 los contadores a
-  y 105 (etiquetas y 165) sí se leían jugando. Valores: pendiente (fotos).
+  y 105 (etiquetas y 165) sí se leían jugando.
+- Fotos del EDITOR (Captura de pantalla 2026-12-10 194524 y 194639): las etiquetas se leen
+  encima de cada contador (A B P, c0 c1); en el editor el contador muestra «C:<item>» (C:1 C:2
+  C:3, C:31 C:32), no el valor. Con 60 de separación «C:31» y «C:32» se solapan. Los valores
+  jugando no se llegaron a ver.
