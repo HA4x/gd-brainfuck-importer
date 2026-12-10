@@ -1,7 +1,9 @@
 """Interfaz gráfica (Tkinter/ttk) de GD Brainfuck Importer.
 
-La lógica vive en ``workspace`` y en los módulos de importación; aquí solo
-hay presentación. Nada se escribe en disco sin una acción explícita:
+Dos modos: el sencillo (``simple_view``: guardado, programa, nivel e
+«Importar») y el avanzado (las pestañas de siempre). La lógica vive en
+``workspace`` y en los módulos de importación; aquí solo hay presentación.
+En el modo avanzado nada se escribe en disco sin una acción explícita:
 - «Guardar cambios como…» genera un archivo NUEVO y validado.
 - «Sustituir original…» solo se habilita tras guardar una copia validada y
   pide confirmación.
@@ -29,9 +31,12 @@ from .object_importer import (
     ImportOptions,
     level_objects,
 )
+from . import ui_theme
 from .safe_io import list_backups, sha256_file
 from .save_file import SaveFile
 from .save_format import decode_save_bytes
+from .simple_view import SimpleView
+from .user_paths import backup_dir, find_save, load_settings, save_settings, validated_dir
 from .workspace import (
     BRAINFUCK_CONVERTER_NOTE,
     Workspace,
@@ -47,46 +52,71 @@ POSITION_LABELS = {
     "Detrás del último objeto": POSITION_AFTER_LAST,
 }
 MAX_LISTED_OBJECTS = 3000
-DEFAULT_BACKUP_DIR = Path("backups")
-DEFAULT_OUTPUT_DIR = Path("output")
 DAT_TYPES = [("Guardados de GD", "*.dat"), ("Todos los archivos", "*")]
 
 
 class ImporterApp(tk.Tk):
-    def __init__(self):
+    def __init__(self, autoload: bool = False):
         super().__init__()
         self.title("GD Brainfuck Importer")
-        self.geometry("1100x760")
-        self.minsize(900, 600)
+        self.geometry("1040x760")
+        self.minsize(820, 620)
+        self.fonts = ui_theme.apply(self)
+        self.settings = load_settings()
+        self.advanced = tk.BooleanVar(value=bool(self.settings.get("advanced", False)))
 
         # Estado
         self.ws: Workspace | None = None
         self.validated_copy: Path | None = None
         self.data = None                     # JSON de gd-brainfuck (compatibilidad)
         self.busy = False
-        self.backup_dir = tk.StringVar(value=str(DEFAULT_BACKUP_DIR))
-        self.status = tk.StringVar(value="Abre un CCLocalLevels.dat en «Inicio» o un JSON en «Importar Brainfuck».")
+        self.backup_dir = tk.StringVar(value=str(backup_dir()))
+        self.status = tk.StringVar(value="Listo")
 
         self.target_widgets: list[ttk.Combobox] = []
         # El registro puede llegar desde hilos de trabajo: se encola y se
         # vuelca en el hilo de Tk (Tk no es seguro entre hilos).
         self._log_queue: queue.Queue[str] = queue.Queue()
         self.create_interface()
-        self.after(100, self._drain_log)
+        self._drain_id = self.after(100, self._drain_log)
+        if autoload:
+            self.after(150, self.autoload_save)
+
+    def autoload_save(self):
+        """Abre (solo lectura) el guardado de GD si está en su sitio habitual."""
+        path = find_save()
+        if path:
+            self.open_target(path)
+        else:
+            self.simple.no_save_found()
 
     # ------------------------------------------------------------------
     # Estructura general
     # ------------------------------------------------------------------
     def create_interface(self):
         # La barra de estado se empaqueta primero para que nunca quede oculta.
-        bottom = ttk.Frame(self, padding=(8, 4))
+        bottom = ttk.Frame(self, padding=(14, 6), style="Status.TFrame")
         bottom.pack(side="bottom", fill="x")
-        self.progress = ttk.Progressbar(bottom, mode="indeterminate", length=180)
+        ttk.Frame(self, style="Sep.TFrame", height=1).pack(side="bottom", fill="x")
+        self.progress = ttk.Progressbar(bottom, mode="determinate", length=160, value=0)
         self.progress.pack(side="right")
-        ttk.Label(bottom, textvariable=self.status, anchor="w").pack(side="left", fill="x", expand=True)
+        ttk.Label(bottom, textvariable=self.status, anchor="w", style="Status.TLabel").pack(
+            side="left", fill="x", expand=True)
 
-        paned = ttk.PanedWindow(self, orient="vertical")
-        paned.pack(fill="both", expand=True, padx=8, pady=(8, 0))
+        header = ttk.Frame(self, padding=(20, 12), style="Header.TFrame")
+        header.pack(side="top", fill="x")
+        ttk.Frame(self, style="Sep.TFrame", height=1).pack(side="top", fill="x")
+        ttk.Label(header, text="GD Brainfuck Importer", style="HeaderTitle.TLabel").pack(side="left")
+        self.subtitle = ttk.Label(header, text="", style="HeaderMuted.TLabel")
+        self.subtitle.pack(side="left", padx=(12, 0), pady=(4, 0))
+        ttk.Checkbutton(header, text="Modo avanzado", variable=self.advanced, style="Switch.TCheckbutton",
+                        command=self.toggle_mode).pack(side="right")
+
+        self.simple = SimpleView(self)
+        self.advanced_view = ttk.Frame(self, padding=(12, 10, 12, 0))
+        paned = self.paned = ttk.PanedWindow(self.advanced_view, orient="vertical")
+        paned.pack(fill="both", expand=True)
+        self._sash_placed = False
 
         self.notebook = ttk.Notebook(paned)
         paned.add(self.notebook, weight=4)
@@ -111,7 +141,7 @@ class ImporterApp(tk.Tk):
 
         log_frame = ttk.LabelFrame(paned, text="Registro de operaciones", padding=4)
         paned.add(log_frame, weight=1)
-        self.log_text = tk.Text(log_frame, height=5, font=("Consolas", 9), state="disabled", wrap="word")
+        self.log_text = tk.Text(log_frame, height=5, font=(self.fonts["mono"], 9), state="disabled", wrap="word")
         scroll = ttk.Scrollbar(log_frame, command=self.log_text.yview)
         self.log_text.configure(yscrollcommand=scroll.set)
         self.log_text.pack(side="left", fill="both", expand=True)
@@ -119,6 +149,43 @@ class ImporterApp(tk.Tk):
 
 
         self.preview = self.tab_bf.preview   # nombre histórico
+        self.show_mode()
+
+    def show_mode(self):
+        if self.advanced.get():
+            self.simple.pack_forget()
+            self.advanced_view.pack(fill="both", expand=True)
+            self.subtitle.configure(text="Modo avanzado: niveles, objetos, triggers y herramientas")
+            if not self._sash_placed:
+                self.after(30, self._place_sash)
+        else:
+            self.advanced_view.pack_forget()
+            self.simple.pack(fill="both", expand=True)
+            self.subtitle.configure(text="Lleva tus programas de Brainfuck a Geometry Dash")
+            self.simple.update_state()
+
+    def _place_sash(self, tries: int = 40):
+        """Deja el registro abajo con ~150 px, cuando el panel ya tiene su altura real."""
+        self.update_idletasks()
+        height = self.paned.winfo_height()
+        if height < 400 and tries:
+            self.after(30, self._place_sash, tries - 1)
+            return
+        self.paned.sashpos(0, max(300, height - 150))
+        self._sash_placed = True
+
+    def destroy(self):
+        # Cancela el volcado periódico del registro para no dejar un «after» huérfano.
+        drain = getattr(self, "_drain_id", None)
+        if drain:
+            self.after_cancel(drain)
+            self._drain_id = None
+        super().destroy()
+
+    def toggle_mode(self):
+        self.show_mode()
+        self.settings["advanced"] = self.advanced.get()
+        save_settings(self.settings)
 
     def log(self, message: str):
         """Seguro desde cualquier hilo."""
@@ -136,17 +203,19 @@ class ImporterApp(tk.Tk):
             self.log_text.insert("end", "\n".join(lines) + "\n")
             self.log_text.see("end")
             self.log_text.configure(state="disabled")
-        self.after(100, self._drain_log)
+        self._drain_id = self.after(100, self._drain_log)
 
     # ------------------------------------------------------------------
     # Tareas en segundo plano (archivos grandes)
     # ------------------------------------------------------------------
-    def run_task(self, label: str, work, on_done=None):
+    def run_task(self, label: str, work, on_done=None, on_error=None):
         if self.busy:
             messagebox.showinfo("Ocupado", "Espera a que termine la operación en curso.")
             return
         self.busy = True
+        self.simple.update_state()
         self.status.set(label + "…")
+        self.progress.configure(mode="indeterminate")
         self.progress.start(12)
         result: dict = {}
 
@@ -164,13 +233,16 @@ class ImporterApp(tk.Tk):
                 self.after(80, poll)
                 return
             self.progress.stop()
-            self.progress["value"] = 0
+            self.progress.configure(mode="determinate", value=0)
             self.busy = False
+            self.simple.update_state()
             if "error" in result:
                 error = result["error"]
                 self.status.set(f"Error: {error}")
                 self.log(f"ERROR en «{label}»: {error}")
                 messagebox.showerror(label, str(error))
+                if on_error:
+                    on_error(error)
             else:
                 self.status.set(label + ": hecho")
                 if on_done:
@@ -183,7 +255,7 @@ class ImporterApp(tk.Tk):
     # ------------------------------------------------------------------
     def require_workspace(self) -> Workspace | None:
         if self.ws is None:
-            messagebox.showinfo("Sin guardado", "Primero abre un CCLocalLevels.dat en la pestaña «Inicio».")
+            messagebox.showinfo("Sin guardado", "Primero abre un CCLocalLevels.dat (en «Inicio» o en el modo sencillo).")
             self.notebook.select(self.tab_home)
             return None
         return self.ws
@@ -219,6 +291,7 @@ class ImporterApp(tk.Tk):
         self.tab_library.refresh()
         self.tab_objects.refresh_sources()
         self.tab_triggers.refresh_sources()
+        self.simple.on_workspace()
 
     # Compatibilidad con la versión anterior de la aplicación -------------
     def load_data(self, content):
@@ -247,7 +320,7 @@ class ImporterApp(tk.Tk):
 def scrolled_text(parent, height=10) -> tk.Text:
     frame = ttk.Frame(parent)
     frame.pack(fill="both", expand=True, pady=4)
-    text = tk.Text(frame, height=height, font=("Consolas", 10), wrap="word")
+    text = tk.Text(frame, height=height, font=(parent.winfo_toplevel().fonts["mono"], 10), wrap="word")
     scroll = ttk.Scrollbar(frame, command=text.yview)
     text.configure(yscrollcommand=scroll.set)
     text.pack(side="left", fill="both", expand=True)
@@ -331,7 +404,7 @@ class HomeTab(ttk.Frame):
     def __init__(self, app: ImporterApp):
         super().__init__(app.notebook, padding=12)
         self.app = app
-        ttk.Label(self, text="GD Brainfuck Importer", font=("TkDefaultFont", 18, "bold")).pack(anchor="w")
+        ttk.Label(self, text="Guardado de destino", font=(app.fonts["family"], 14, "bold")).pack(anchor="w")
         ttk.Label(self, text=(
             "Importa programas de gd-brainfuck-web, niveles, objetos y triggers en un CCLocalLevels.dat.\n"
             "El guardado original nunca se modifica: los cambios se guardan en un archivo nuevo y validado."
@@ -402,10 +475,11 @@ class HomeTab(ttk.Frame):
         ws = self.app.require_workspace()
         if not ws:
             return
-        DEFAULT_OUTPUT_DIR.mkdir(exist_ok=True)
+        output_dir = validated_dir()
+        output_dir.mkdir(parents=True, exist_ok=True)
         path = filedialog.asksaveasfilename(
             title="Guardar copia modificada (archivo nuevo)",
-            initialdir=str(DEFAULT_OUTPUT_DIR.resolve()),
+            initialdir=str(output_dir.resolve()),
             initialfile="CCLocalLevels_modificado.dat",
             defaultextension=".dat", filetypes=DAT_TYPES,
         )
@@ -1049,7 +1123,7 @@ class ToolsTab(ttk.Frame):
 
 
 def main() -> int:
-    ImporterApp().mainloop()
+    ImporterApp(autoload=True).mainloop()
     return 0
 
 

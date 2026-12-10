@@ -1,42 +1,52 @@
-"""Prueba de humo de la interfaz. Se omite si no hay tkinter o pantalla."""
+"""Pruebas de la interfaz. Se omiten si no hay tkinter o pantalla."""
 
 import os
 import tempfile
 import time
 import unittest
 from pathlib import Path
+from unittest import mock
 
 from gd_brainfuck_importer.level_codec import LevelContent
 from gd_brainfuck_importer.safe_io import sha256_file
 from gd_brainfuck_importer.save_file import SaveFile
+from gd_brainfuck_importer.user_paths import APP_DIR_ENV
 from tests.support import write_synthetic_save
 
 try:
-    import tkinter  # noqa: F401
+    import tkinter
     from tkinter import filedialog, messagebox
-    HAS_TK = bool(os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY"))
-except ImportError:
+    HAS_TK = os.name == "nt" or bool(os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY"))
+    if HAS_TK:
+        tkinter.Tcl()
+except (ImportError, RuntimeError):
     HAS_TK = False
 
 EXAMPLE_JSON = Path(__file__).resolve().parent.parent / "examples" / "gd-brainfuck-triggers.json"
 
 
 @unittest.skipUnless(HAS_TK, "tkinter o pantalla no disponibles")
-class TestAppSmoke(unittest.TestCase):
+class AppTestCase(unittest.TestCase):
 
     def setUp(self):
         self._tmp = tempfile.TemporaryDirectory()
         self.tmp = Path(self._tmp.name)
         self.addCleanup(self._tmp.cleanup)
+        # Carpeta de la aplicación (copias, ajustes) dentro del temporal.
+        env = mock.patch.dict(os.environ, {APP_DIR_ENV: str(self.tmp / "home")})
+        env.start()
+        self.addCleanup(env.stop)
         self.save = write_synthetic_save(self.tmp / "CCLocalLevels.dat", {
             "DESTINO": LevelContent("kS38,1_40", "", has_separator=True),
             "ORIGEN": LevelContent("kS38,1_0", "1,1268,2,15,3,15,51,7;1,1,2,45,3,15,57,7;"),
         })
         self.events = []
+        self.asked = []
         self._patches = [
             (messagebox, "showinfo", lambda *a, **k: self.events.append(("info", a))),
+            (messagebox, "showwarning", lambda *a, **k: self.events.append(("warning", a))),
             (messagebox, "showerror", lambda *a, **k: self.events.append(("error", a))),
-            (messagebox, "askyesno", lambda *a, **k: True),
+            (messagebox, "askyesno", lambda *a, **k: self.asked.append(a) or True),
             (filedialog, "asksaveasfilename", lambda **k: str(self.tmp / "out.dat")),
         ]
         self._saved = [(obj, name, getattr(obj, name)) for obj, name, _ in self._patches]
@@ -55,11 +65,18 @@ class TestAppSmoke(unittest.TestCase):
             time.sleep(0.01)
             self.assertLess(time.time() - start, timeout)
 
+    def errors(self):
+        return [e for e in self.events if e[0] == "error"]
+
+
+class TestAdvancedMode(AppTestCase):
+
     def test_full_flow(self):
         app = self.app
         digest = sha256_file(self.save)
         app.open_target(self.save)
         self.wait(lambda: app.ws is not None and not app.busy)
+        self.wait(lambda: not app.simple.counting and not app.busy)
         self.assertEqual(app.ws.save.names(), ["DESTINO", "ORIGEN"])
 
         # Objetos: el Spawn arrastra su dependencia (grupo 7).
@@ -75,14 +92,104 @@ class TestAppSmoke(unittest.TestCase):
         # Brainfuck (funciones heredadas incluidas).
         app.load_data(EXAMPLE_JSON.read_text(encoding="utf-8"))
         app.preview_conversion()
-        self.assertTrue(app.converted_objects)
+        self.assertTrue(app.tab_bf.objects)
 
         app.tab_home.save_copy()
         self.wait(lambda: not app.busy)
         self.assertEqual(app.validated_copy, self.tmp / "out.dat")
         self.assertEqual(sha256_file(self.save), digest)
         self.assertEqual(len(SaveFile.load(self.tmp / "out.dat").level("k_0").content().objects), 2)
-        self.assertFalse([e for e in self.events if e[0] == "error"])
+        self.assertFalse(self.errors())
+
+
+class TestSimpleMode(AppTestCase):
+
+    def open(self):
+        app = self.app
+        app.open_target(self.save)
+        self.wait(lambda: app.ws is not None and not app.busy and not app.simple.counting)
+        return app.simple
+
+    def test_starts_simple_and_remembers_advanced(self):
+        app = self.app
+        self.assertFalse(app.advanced.get())
+        self.assertTrue(app.simple.winfo_manager())
+        self.assertFalse(app.advanced_view.winfo_manager())
+        self.assertIn("disabled", app.simple.import_button.state())
+
+        app.advanced.set(True)
+        app.toggle_mode()
+        self.assertTrue(app.advanced_view.winfo_manager())
+        self.assertFalse(app.simple.winfo_manager())
+        from gd_brainfuck_importer.app import ImporterApp
+        again = ImporterApp()
+        self.addCleanup(again.destroy)
+        self.assertTrue(again.advanced.get())
+
+    def test_levels_marked_and_empty_one_preselected(self):
+        simple = self.open()
+        self.assertEqual(simple.level_counts, {"k_0": 0, "k_1": 2})
+        self.assertEqual(simple.selected_slot(), "k_0")
+        self.assertIn("vacío", simple.level.get())
+        self.assertIn("2 objetos", [v for v in simple.level["values"] if "ORIGEN" in v][0])
+
+    def test_bad_program_is_explained(self):
+        simple = self.open()
+        self.assertFalse(simple.set_program('{"no": "es un programa"}', "malo.json"))
+        self.assertEqual(len(self.errors()), 1)
+        self.assertIsNone(self.app.data)
+        self.assertIn("disabled", simple.import_button.state())
+
+    def test_import_backup_and_undo(self):
+        simple = self.open()
+        original = sha256_file(self.save)
+        self.assertTrue(simple.set_program(EXAMPLE_JSON.read_text(encoding="utf-8"), "ejemplo.json"))
+        self.assertNotIn("disabled", simple.import_button.state())
+
+        with mock.patch("gd_brainfuck_importer.simple_view.gd_running", return_value=False):
+            simple.do_import()
+            self.wait(lambda: not self.app.busy and not simple.counting)
+        self.assertFalse(self.errors(), self.events)
+        self.assertIn("61 objetos", self.asked[-1][1])
+
+        # El original se ha sustituido por la copia validada, con copia de seguridad.
+        saved = SaveFile.load(self.save)
+        self.assertEqual(len(saved.level("k_0").content().objects), 61)
+        self.assertEqual(len(saved.level("k_1").content().objects), 2)
+        self.assertEqual(sha256_file(simple.last_backup.path), original)
+        self.assertTrue(list((self.tmp / "home" / "guardados validados").glob("*.dat")))
+        self.assertIn("Listo", simple.result_text.get())
+        self.assertEqual(simple.level_counts["k_0"], 61)   # recargado y recontado
+
+        with mock.patch("gd_brainfuck_importer.simple_view.gd_running", return_value=False):
+            simple.undo()
+            self.wait(lambda: not self.app.busy and not simple.counting)
+        self.assertEqual(sha256_file(self.save), original)
+        self.assertIn("Deshecho", simple.result_text.get())
+        self.assertFalse(self.errors(), self.events)
+
+    def test_refuses_while_gd_is_open(self):
+        simple = self.open()
+        original = sha256_file(self.save)
+        simple.set_program(EXAMPLE_JSON.read_text(encoding="utf-8"), "ejemplo.json")
+        with mock.patch("gd_brainfuck_importer.simple_view.gd_running", return_value=True):
+            simple.do_import()
+        self.assertEqual([e[0] for e in self.events][-1], "warning")
+        self.assertFalse(self.asked)
+        self.assertEqual(sha256_file(self.save), original)
+
+    def test_save_changed_on_disk_is_reloaded_not_overwritten(self):
+        simple = self.open()
+        simple.set_program(EXAMPLE_JSON.read_text(encoding="utf-8"), "ejemplo.json")
+        write_synthetic_save(self.save, {"DESTINO": LevelContent("kS38,1_40", "", has_separator=True),
+                                         "NUEVO": LevelContent("kS38,1_0", "1,1,2,15,3,15;")})
+        changed = sha256_file(self.save)
+        with mock.patch("gd_brainfuck_importer.simple_view.gd_running", return_value=False):
+            simple.do_import()
+            self.wait(lambda: not self.app.busy and not simple.counting)
+        self.assertEqual(sha256_file(self.save), changed)
+        self.assertEqual(self.app.ws.save.names(), ["DESTINO", "NUEVO"])
+        self.assertFalse(self.asked)
 
 
 if __name__ == "__main__":
