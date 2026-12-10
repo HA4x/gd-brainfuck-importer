@@ -158,3 +158,4 @@ Contadores 1615 (Sa Sb Sc St Pa Pb Pc Pt V6 V7 K, K = control con 5), bloques V6
 Observado (en curso, mensajes del usuario):
 
 - «v6 v7 ya están desaparecidos directamente» → V6 y V7 llegan a 0 antes de que pase el jugador.
+- «Z desaparece cuando me acerco» → control correcto.
