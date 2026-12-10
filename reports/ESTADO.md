@@ -1,6 +1,10 @@
 # Estado del proyecto
 
-Última actualización: 2026-12-10 (tras inject6 · propuesta del conversor) · Rama `audit-and-hardening` (commits locales, sin push).
+Última actualización: 2026-12-10 (paso a Windows 11 y GD 2.2) · Rama `audit-and-hardening` (commits locales, sin push).
+
+> **Objetivo desde el 2026-12-10: GD 2.2 (Steam, Windows 11).** Lo verificado en GD 2.1 sirve de
+> referencia y hay que repetirlo en 2.2. Siguiente prueba: `reports/procedimiento-inject7-gd22.md`.
+> Copia de solo lectura del guardado de 2.2: `output/gd22-windows-original/`.
 
 ## Verificado en el juego (GD 2.1, Linux + Bottles)
 
