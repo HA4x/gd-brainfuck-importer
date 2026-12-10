@@ -66,10 +66,13 @@ def references_of(obj: LevelObject) -> tuple[list[GroupReference], list[UnknownR
                 f"la clave {key} en el objeto {object_id} tiene significado desconocido",
             ))
             continue
-        if object_id == "1006" and key == "51" and obj.get("52") == "1":
+        if object_id == "1006" and key == "51" and obj.get("52") != "1":
+            # Evidencia (reports/fase4-triggers-gd21.md): sin 52, 51 toma
+            # valores de canal de color (1000–1009 o canales usados por 21/22);
+            # con 52=1 es siempre un grupo existente. No verificado en el juego.
             unknown.append(UnknownReference(
                 obj.index, key, value,
-                "Pulse con 52=1: 51 sería un canal de color, no un grupo",
+                "Pulse sin 52=1: 51 sería un canal de color, no un grupo",
             ))
             continue
         if group is None:

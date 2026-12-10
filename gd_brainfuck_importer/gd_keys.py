@@ -64,8 +64,8 @@ KEYS: dict[str, KeyInfo] = {
 }
 
 # Claves que (según la hipótesis) contienen UN grupo al que hace referencia
-# un trigger. Excepciones conocidas por hipótesis: en el Pulse (1006) con la
-# clave 52 = 1, la clave 51 sería un canal de color, no un grupo.
+# un trigger. Excepción (hipótesis con evidencia, fase 4): en el Pulse (1006)
+# la clave 51 es un grupo solo con 52 = 1; sin 52 es un canal de color.
 GROUP_REFERENCE_KEYS: tuple[str, ...] = ("51", "71")
 
 # Objetos en los que 51/71 se tratan como referencia a grupo. Fuera de esta
@@ -73,7 +73,7 @@ GROUP_REFERENCE_KEYS: tuple[str, ...] = ("51", "71")
 # remapea y se avisa.
 GROUP_REFERENCE_OBJECTS: frozenset[str] = frozenset({
     "901",   # Move
-    "1006",  # Pulse (salvo 52 = 1)
+    "1006",  # Pulse (solo con 52 = 1)
     "1007",  # Alpha
     "1049",  # Toggle
     "1268",  # Spawn

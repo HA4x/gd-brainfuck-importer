@@ -48,7 +48,7 @@ SOURCE = [
     "1,1,2,105,3,15,57,9.12",                # 3 bloque grupos 9 y 12
     "1,1,2,135,3,45",                        # 4 bloque suelto
     "1,1049,2,165,3,15,51,9",                # 5 Toggle → 9
-    "1,1006,2,195,3,15,51,4,52,1",           # 6 Pulse a canal (51 no es grupo)
+    "1,1006,2,195,3,15,51,4",                # 6 Pulse a canal: sin 52 (51 no es grupo)
     "1,9999,2,225,3,15,51,7",                # 7 objeto desconocido con 51
 ]
 TARGET = [
@@ -115,6 +115,22 @@ class TestReferences(unittest.TestCase):
         refs, unknown = references_of(source[7])
         self.assertEqual(refs, [])
         self.assertIn("desconocido", unknown[0].reason)
+
+    def test_pulse_group_only_with_52(self):
+        # Formato observado en GD 2.1/2.2 (reports/fase4-triggers-gd21.md).
+        refs, unknown = references_of(LevelObject.parse("1,1006,2,15,3,15,51,12,52,1"))
+        self.assertEqual([(r.key, r.group) for r in refs], [("51", 12)])
+        self.assertEqual(unknown, [])
+        for raw in ("1,1006,2,15,3,15,51,1000", "1,1006,2,15,3,15,51,12,52,0"):
+            refs, unknown = references_of(LevelObject.parse(raw))
+            self.assertEqual(refs, [])
+            self.assertIn("canal", unknown[0].reason)
+
+    def test_pulse_to_channel_does_not_pull_group_objects(self):
+        source = objs(["1,1006,2,15,3,15,51,9", "1,1,2,45,3,15,57,9"])
+        report = resolve_dependencies(source, [0])
+        self.assertEqual(report.added, [])
+        self.assertEqual(report.missing_groups, {})
 
     def test_dependencies_are_included(self):
         report = resolve_dependencies(objs(SOURCE), [0])
