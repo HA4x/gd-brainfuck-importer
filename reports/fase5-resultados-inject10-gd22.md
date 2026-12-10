@@ -186,3 +186,11 @@ Observado (en curso, mensajes del usuario):
   «> 0» la vería). inject17 lo comprueba: F y G (corrección) deben dar 3, 4, 7, 0 con
   cualquier modelo; H (solo orden) da 3, 4, 7, 0 con el modelo antiguo y a = 0, b = 4,
   c subiendo, tmp = 3 con el nuevo.
+
+## inject17 (instalado 2026-12-10)
+
+Evidencia de inject16: `output/gd22-despues-inject16/` (`fc006247…`, 100/100 objetos equivalentes).
+`output/CCLocalLevels_22_inject17.dat` (`76c71b4d…`, commit `292b49e`) copiado a los dos
+`CCLocalLevels*.dat` con GD cerrado; antes, el guardado = `output/gd22-despues-inject16/`.
+Contadores Fa Fb Fc Ft Ga Gb Gc Gt Ha Hb Hc Ht K.
+Observado (en curso, mensajes del usuario): pendiente.
