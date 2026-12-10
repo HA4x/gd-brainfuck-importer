@@ -294,4 +294,8 @@ c0 0, c1 65 (x 3885–4035). Instalado con GD cerrado; antes, el guardado =
 Observado (mensajes del usuario):
 
 - «ahora se ven perfectamente» → la disposición de los contadores automáticos se lee bien
-  jugando. Valores: pendiente de confirmar.
+  jugando.
+- «sí, esos» → **a 6, b 7, p 42; c0 0, c1 65**.
+
+**Verificado jugando: los contadores automáticos que crea el importador muestran el valor de
+cada variable (multiplicación desde pseudocódigo con `print`, y la «A» de Brainfuck).**
