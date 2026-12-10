@@ -4,16 +4,28 @@ Todos los objetos son SINTÉTICOS y usan claves inventadas (9001, 9002…):
 no representan claves reales de Geometry Dash.
 """
 
+import contextlib
+import hashlib
+import io
+import json
+import tempfile
 import unittest
+from pathlib import Path
 
+from gd_brainfuck_importer import ref_analysis
 from gd_brainfuck_importer.level_codec import LevelContent, parse_level_text
 from gd_brainfuck_importer.ref_analysis import (
     AMBIGUOUS,
+    CONFIRMED,
     FOUND,
     MISSING,
+    NO_DATA,
+    REFUTED,
+    analyze,
     check_x_order,
     compare_with_base,
     diff_properties,
+    format_markdown,
     identify_cases,
     parse_gd_object,
     parse_level_objects,
@@ -21,6 +33,7 @@ from gd_brainfuck_importer.ref_analysis import (
     sort_by_position,
     unidentified_objects,
 )
+from tests.support import write_synthetic_save
 
 # Claves inventadas: 9001 = "item", 9002 = "cantidad", 9003 = "opción".
 OBJ_BASE = "1,5000,2,105,3,15,9001,701,9002,7"
@@ -193,6 +206,232 @@ class TestDiff(unittest.TestCase):
 
         self.assertIsNone(
             compare_with_base(result["S4"], result["S1"], spec.ignored_keys)
+        )
+
+
+def results_by_key(analysis):
+    return {(r.case_id, r.hypothesis.key): r for r in analysis.hypotheses}
+
+
+def spec_with(cases):
+    return parse_spec({"level": "SYNTH REF",
+                       "ignored_keys": {"2": "X", "3": "Y"},
+                       "cases": cases})
+
+
+class TestHypotheses(unittest.TestCase):
+
+    def test_difference_confirmed(self):
+        spec = parse_spec(SPEC_DATA)
+        analysis = analyze(spec, level_from(OBJ_BASE, OBJ_OPTION))
+        result = results_by_key(analysis)[("S2", "9003")]
+        self.assertEqual(result.status, CONFIRMED)
+
+    def test_difference_wrong_value_is_refuted(self):
+        spec = parse_spec(SPEC_DATA)
+        option = "1,5000,2,135,3,15,9001,702,9002,7,9003,2"
+        result = results_by_key(analyze(spec, level_from(OBJ_BASE, option)))
+        self.assertEqual(result[("S2", "9003")].status, REFUTED)
+
+    def test_difference_in_other_key_is_refuted(self):
+        spec = parse_spec(SPEC_DATA)
+        option = "1,5000,2,135,3,15,9001,702,9002,7,9050,1"
+        result = results_by_key(analyze(spec, level_from(OBJ_BASE, option)))
+        self.assertEqual(result[("S2", "9003")].status, REFUTED)
+        self.assertIn("+9050=1", result[("S2", "9003")].evidence)
+
+    def test_ambiguous_difference_has_no_data(self):
+        spec = parse_spec(SPEC_DATA)
+        option = "1,5000,2,135,3,15,9001,702,9002,7,9003,1,9050,1"
+        result = results_by_key(analyze(spec, level_from(OBJ_BASE, option)))
+        self.assertEqual(result[("S2", "9003")].status, NO_DATA)
+
+    def test_no_difference_has_no_data(self):
+        spec = parse_spec(SPEC_DATA)
+        option = "1,5000,2,135,3,15,9001,702,9002,7"
+        result = results_by_key(analyze(spec, level_from(OBJ_BASE, option)))
+        self.assertEqual(result[("S2", "9003")].status, NO_DATA)
+
+    def test_same_as_base_has_no_data(self):
+        spec = spec_with([
+            {"id": "S1", "marker": "701"},
+            {"id": "S2", "marker": "702", "base": "S1",
+             "hypotheses": [{"key": "9003", "value": "1", "meaning": "x"}]},
+        ])
+        base = "1,5000,2,105,9001,701,9003,1"
+        option = "1,5000,2,135,9001,702,9003,1,9050,4"
+        result = results_by_key(analyze(spec, level_from(base, option)))
+        self.assertEqual(result[("S2", "9003")].status, NO_DATA)
+
+    def test_missing_case_or_base_has_no_data(self):
+        spec = parse_spec(SPEC_DATA)
+        result = results_by_key(analyze(spec, level_from(OBJ_OPTION)))
+        self.assertEqual(result[("S2", "9003")].status, NO_DATA)
+        self.assertIn("base S1", result[("S2", "9003")].evidence)
+
+        spec = spec_with([{"id": "S1", "marker": "701",
+                           "hypotheses": [{"key": "1", "value": "5000"}]}])
+        result = results_by_key(analyze(spec, level_from(OBJ_OTHER)))
+        self.assertEqual(result[("S1", "1")].status, NO_DATA)
+
+    def test_absolute_hypotheses(self):
+        spec = spec_with([{"id": "S1", "marker": "701", "hypotheses": [
+            {"key": "1", "value": "5000", "meaning": "objeto"},
+            {"key": "9001", "value": "701", "meaning": "item"},
+            {"key": "9002", "value": "7", "meaning": "cantidad"},
+            {"key": "9099", "value": "7", "meaning": "clave equivocada"},
+            {"key": "9098", "value": "55", "meaning": "sin rastro"},
+            {"key": "1", "value": "4999", "meaning": "objeto equivocado"},
+        ]}])
+        statuses = [r.status for r in analyze(spec, level_from(OBJ_BASE)).hypotheses]
+        self.assertEqual(
+            statuses,
+            [CONFIRMED, CONFIRMED, CONFIRMED, REFUTED, NO_DATA, REFUTED],
+        )
+
+    def test_absolute_repeated_value_has_no_data(self):
+        spec = spec_with([{"id": "S1", "marker": "701", "hypotheses": [
+            {"key": "9002", "value": "7", "meaning": "cantidad"}]}])
+        obj = "1,5000,2,105,9001,701,9002,7,9010,7"
+        result = analyze(spec, level_from(obj)).hypotheses[0]
+        self.assertEqual(result.status, NO_DATA)
+
+
+class TestReport(unittest.TestCase):
+
+    def test_markdown_sections(self):
+        spec = parse_spec(SPEC_DATA)
+        analysis = analyze(
+            spec,
+            level_from(OBJ_BASE, OBJ_OPTION, OBJ_NEGATIVE, OBJ_OTHER),
+            source="sintetico.txt",
+        )
+        text = format_markdown(analysis)
+
+        self.assertIn("# Informe de referencia · SYNTH REF", text)
+        self.assertIn("## 1. Observado en el nivel", text)
+        self.assertIn("## 2. Hipótesis", text)
+        self.assertIn("## 3. Avisos", text)
+        self.assertIn("| S4 | no encontrada (opcional) |", text)
+        self.assertIn("| aparece | 9003 | — | 1 |", text)
+        self.assertIn("| cambia | 9002 | 7 | -3 |", text)
+        self.assertIn("**confirmada**", text)
+        self.assertIn("| 4 | 300 | 15 | 4000 |", text)
+        # Las hipótesis no aparecen en la parte observada.
+        observed = text.split("## 2. Hipótesis")[0]
+        self.assertNotIn("confirmada", observed)
+
+    def test_missing_required_case_is_warned(self):
+        spec = parse_spec(SPEC_DATA)
+        analysis = analyze(spec, level_from(OBJ_BASE))
+        self.assertTrue(any(w.startswith("S2:") for w in analysis.warnings))
+        self.assertFalse(any(w.startswith("S4:") for w in analysis.warnings))
+
+
+class TestRealSpecFile(unittest.TestCase):
+
+    def test_bf_keys_ref_definition_is_valid(self):
+        spec = ref_analysis.load_spec(ref_analysis.DEFAULT_CASES)
+        self.assertEqual(spec.level, "BF KEYS REF")
+        self.assertEqual([c.id for c in spec.cases], ["A1", "A2", "A3", "A4"])
+        self.assertTrue(spec.case("A4").optional)
+        for case in spec.cases[1:]:
+            self.assertEqual(case.base, "A1")
+
+
+def digest(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+class TestCli(unittest.TestCase):
+
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.tmp = Path(self._tmp.name)
+        self.addCleanup(self._tmp.cleanup)
+
+        self.cases = self.tmp / "cases.json"
+        self.cases.write_text(json.dumps(SPEC_DATA), encoding="utf-8")
+        self.decoded = self.tmp / "decoded.txt"
+        self.decoded.write_text(
+            "kS38,editor;" + ";".join([OBJ_BASE, OBJ_OPTION, OBJ_NEGATIVE]) + ";",
+            encoding="utf-8",
+        )
+
+    def run_main(self, *argv):
+        stdout = io.StringIO()
+        with contextlib.redirect_stdout(stdout):
+            code = ref_analysis.main(list(argv))
+        return code, stdout.getvalue()
+
+    def test_decoded_input_is_not_modified(self):
+        before = digest(self.decoded)
+        output = self.tmp / "out" / "report.md"
+        code, out = self.run_main("--decoded", str(self.decoded),
+                                  "--cases", str(self.cases),
+                                  "--output", str(output))
+        self.assertEqual(code, 0)
+        self.assertIn("Pruebas identificadas: 3 de 4", out)
+        self.assertIn("1 confirmadas", out)
+        self.assertIn("| aparece | 9003 | — | 1 |", output.read_text(encoding="utf-8"))
+        self.assertEqual(digest(self.decoded), before)
+
+    def test_save_input_is_not_modified(self):
+        save = write_synthetic_save(
+            self.tmp / "CCLocalLevels.dat",
+            {"SYNTH REF": level_from(OBJ_BASE, OBJ_OPTION)},
+        )
+        before = digest(save)
+        output = self.tmp / "report.md"
+        code, out = self.run_main("--save", str(save),
+                                  "--cases", str(self.cases),
+                                  "--output", str(output))
+        self.assertEqual(code, 0)
+        self.assertIn("Pruebas identificadas: 2 de 4", out)
+        self.assertEqual(digest(save), before)
+
+    def test_unknown_level_in_save(self):
+        save = write_synthetic_save(self.tmp / "CCLocalLevels.dat",
+                                    {"OTRO": level_from(OBJ_BASE)})
+        code, out = self.run_main("--save", str(save), "--cases", str(self.cases),
+                                  "--output", str(self.tmp / "r.md"))
+        self.assertEqual(code, 1)
+
+    def test_output_cannot_overwrite_inputs(self):
+        before = digest(self.decoded)
+        for output in (self.decoded, self.tmp / "CCLocalLevels.dat",
+                       self.tmp / "report.txt"):
+            with self.subTest(output=output):
+                code, out = self.run_main("--decoded", str(self.decoded),
+                                          "--cases", str(self.cases),
+                                          "--output", str(output))
+                self.assertEqual(code, 1)
+        self.assertEqual(digest(self.decoded), before)
+        self.assertFalse((self.tmp / "CCLocalLevels.dat").exists())
+
+    def test_output_cannot_be_an_input_md(self):
+        decoded_md = self.tmp / "decoded.md"
+        decoded_md.write_text(self.decoded.read_text(encoding="utf-8"),
+                              encoding="utf-8")
+        before = digest(decoded_md)
+        code, out = self.run_main("--decoded", str(decoded_md),
+                                  "--cases", str(self.cases),
+                                  "--output", str(decoded_md))
+        self.assertEqual(code, 1)
+        self.assertEqual(digest(decoded_md), before)
+
+    def test_missing_input(self):
+        code, out = self.run_main("--decoded", str(self.tmp / "no.txt"),
+                                  "--cases", str(self.cases),
+                                  "--output", str(self.tmp / "r.md"))
+        self.assertEqual(code, 1)
+        self.assertIn("No se encontró", out)
+
+    def test_default_output_name(self):
+        spec = ref_analysis.load_spec(ref_analysis.DEFAULT_CASES)
+        self.assertEqual(
+            ref_analysis.default_output(spec),
+            Path("output") / "bf-keys-ref-report.md",
         )
 
 

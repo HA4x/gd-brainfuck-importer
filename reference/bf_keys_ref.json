@@ -1,0 +1,55 @@
+{
+  "level": "BF KEYS REF",
+  "description": "Fase 1 · Bloque 1 (Pickup). Las hipótesis NO están verificadas: solo orientan la comparación. Cada prueba se identifica por su marcador (un valor escrito en el editor que no se repite en el nivel).",
+  "ignored_keys": {
+    "2": "posición X",
+    "3": "posición Y"
+  },
+  "cases": [
+    {
+      "id": "A1",
+      "block": "Pickup",
+      "description": "Pickup base",
+      "changed_in_editor": "Item ID 901, Count 7",
+      "marker": "901",
+      "base": null,
+      "hypotheses": [
+        {"key": "1", "value": "1817", "meaning": "Número de objeto del Pickup trigger"},
+        {"key": "80", "value": "901", "meaning": "Item ID"},
+        {"key": "77", "value": "7", "meaning": "Count"}
+      ]
+    },
+    {
+      "id": "A2",
+      "block": "Pickup",
+      "description": "Override",
+      "changed_in_editor": "Item ID 902, Count 7, Override ✓",
+      "marker": "902",
+      "base": "A1",
+      "hypotheses": [
+        {"key": "449", "value": "1", "meaning": "Override activado"}
+      ]
+    },
+    {
+      "id": "A3",
+      "block": "Pickup",
+      "description": "Count negativo",
+      "changed_in_editor": "Item ID 903, Count -3",
+      "marker": "903",
+      "base": "A1",
+      "hypotheses": [
+        {"key": "77", "value": "-3", "meaning": "Count negativo guardado tal cual"}
+      ]
+    },
+    {
+      "id": "A4",
+      "block": "Pickup",
+      "description": "Modo o modificador (si existe)",
+      "changed_in_editor": "Item ID 904, Count 7, Multiply ✓, Modifier 2",
+      "marker": "904",
+      "base": "A1",
+      "optional": true,
+      "hypotheses": []
+    }
+  ]
+}
