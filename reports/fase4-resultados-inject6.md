@@ -51,10 +51,8 @@ archivos de GD. Manifiesto `output/manifiesto_antes_inject6.sha256`: 11/11 antes
 
 ## Pendiente
 
-- Jugar el nivel en modo normal y anotar A–F. El guardado activo **todavía contiene inject6**
-  (`d04fed87…`, igual al instalado en objetos), así que se puede hacer **antes de restaurar** sin
-  reinstalar nada.
-- Después, restaurar BK5 en los dos archivos (procedimiento-inject6, paso 4) con autorización.
+- Jugar inject6 en modo normal y anotar A–F. Tras la restauración (abajo) hay que reinstalarlo
+  (procedimiento-inject6, pasos 0–1, partiendo del original `fee1fa9d…`) y volver a restaurar.
 
 ## Restauración (13:52)
 
