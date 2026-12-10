@@ -271,4 +271,8 @@ importados con `dat_cli import-bf` en INJECT7 vacío (el segundo desplazado 3000
 Archivo: `output/CCLocalLevels_22_inject20.dat` (`08aa938c…`, 108 objetos, solo cambia k_0);
 simulación con el modelo verificado: esos valores y termina. Instalado con GD cerrado; antes,
 el guardado = `output/gd22-despues-inject19/`.
-Observado (mensajes del usuario): pendiente.
+Observado (mensajes del usuario):
+
+- «me tuve que meter al editor para verlas bien porque están muy arriba» → los contadores
+  automáticos (y 165, etiquetas y 225) no se ven bien jugando. En inject16–19 los contadores a
+  y 105 (etiquetas y 165) sí se leían jugando. Valores: pendiente (fotos).
