@@ -214,3 +214,9 @@ Solo cambia k_0. Simulación con el modelo verificado: a 3, b 4, c 7, t 0, termi
 Esperado jugando: a 3, b 4, c 7, t 0, K 5.
 (`output/CCLocalLevels_22_inject18-paso1-app.dat` es un primer intento descartado: el orden
 inverso no se puede, `trigger_test` exige un nivel vacío.)
+
+### inject18 instalado (2026-12-10)
+
+Copiado a los dos `CCLocalLevels*.dat` con GD cerrado; antes, el guardado =
+`output/gd22-despues-inject17/` (`9eb18189…` / `76c71b4d…`). `CCGameManager*.dat` sin tocar.
+Observado (mensajes del usuario): pendiente.
