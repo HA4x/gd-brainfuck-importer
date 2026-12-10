@@ -13,6 +13,7 @@
 | inject17 | c = a + b con la corrección de bucles (con y sin 8 bits) | 3, 4, 7, 0 |
 | inject18 | el ejemplo de la web importado con la app, de principio a fin | 3, 4, 7, 0 |
 | inject19 | multiplicación con bucles anidados, desbordamiento 8 bits (−1 → 255, 260 → 4), if/else desde pseudocódigo; los tres en el mismo nivel | 0 0 12 · 255 4 · 1 7 |
+| inject21 | contadores automáticos del importador: `p = a * b; print p` y la «A» en Brainfuck | 6 7 42 · 0 65 |
 
 Hechos de GD 2.2 en los que se basa el conversor (`Assumptions.verified_gd22_loops()`), todos
 verificados jugando: Pickup (+/−, Override 139), Spawn con retardo (63), Instant Count con modos
@@ -21,8 +22,8 @@ contador 1615 con 80 = item, y **el Instant Count ejecuta su grupo en el acto** 
 eso cada salida de bucle se evalúa primero y se lanza con 0.02 s de retardo (`defer_loop_exits`).
 Detalle y evidencias: `reports/fase5-resultados-inject10-gd22.md`.
 
-**Guardado activo de GD:** inject19 tal como lo dejó GD (`output/gd22-despues-inject19/`,
-`8ba3b619…`). Solo el nivel «INJECT7» (k_0) tiene objetos de prueba; los otros 95 niveles son
+**Guardado activo de GD:** inject21 tal como lo dejó GD (`output/gd22-despues-inject21/`,
+`628998f7…`). Solo el nivel «INJECT7» (k_0) tiene objetos de prueba; los otros 95 niveles son
 los del usuario sin cambios. Copia limpia para restaurar: `output/gd22-antes-inject10/`
 (`bce54a33…`; INJECT7 vacío). Copia original de Windows: `output/gd22-windows-original/`.
 
@@ -30,8 +31,11 @@ los del usuario sin cambios. Copia limpia para restaurar: `output/gd22-antes-inj
 
 - Los items (`80`) del programa no se renumeran: la app avisa si coinciden con los del nivel de
   destino. Usar un nivel vacío o sin contadores.
-- `.` (salida): la web deja solo un Spawn; el conversor no crea todavía el contador (1615) que
-  mostraría el valor. `,` (entrada) no tiene equivalente en GD (la web deja un Pickup de marcador).
+- Contadores automáticos (inject21, verificado jugando): tras la fila de triggers, un contador
+  con etiqueta por variable (en Brainfuck directo, c0, c1…; hasta 16; sin las temporales tmp*/ctl*
+  de la web). Muestran números: el texto de `out "Hola"` no se ve, porque el JSON de la web no
+  conserva un `.` final. Se desactivan con la casilla de la app o `--no-counters`.
+- `,` (entrada) no tiene equivalente en GD (la web deja un Pickup de marcador).
 - Cada paso tarda 0.02 s y cada vuelta de bucle algo más: los programas largos tardan.
 - Conversor clásico (`python -m gd_brainfuck_importer`): antiguo, no funciona en el juego.
 

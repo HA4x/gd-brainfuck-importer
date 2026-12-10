@@ -299,3 +299,8 @@ Observado (mensajes del usuario):
 
 **Verificado jugando: los contadores automáticos que crea el importador muestran el valor de
 cada variable (multiplicación desde pseudocódigo con `print`, y la «A» de Brainfuck).**
+
+Evidencia de inject21: `output/gd22-despues-inject21/` (`628998f7…`): 108/108 objetos, mismo
+orden; las únicas diferencias son de GD al guardar: `155=1` en los triggers, **`155=2` en los
+contadores (1615) y textos (914)** (nuevo: el valor de 155 depende del tipo de objeto) y claves
+reordenadas en los 28 Instant Count. Ninguna propiedad del programa cambia.
