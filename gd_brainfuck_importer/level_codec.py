@@ -5,13 +5,17 @@ from __future__ import annotations
 
 import base64
 import gzip
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 
 @dataclass(frozen=True)
 class LevelContent:
     editor_data: str
     objects_data: str
+    # GD guarda los niveles vacíos como «datos_editor;» (observado en 2.1).
+    # Se recuerda si había separador para no perderlo al volver a guardar.
+    # No interviene en las comparaciones.
+    has_separator: bool = field(default=True, compare=False)
 
     @property
     def objects(self) -> list[str]:
@@ -29,7 +33,7 @@ class LevelContent:
 
     def serialize(self) -> str:
         if not self.objects_data:
-            return self.editor_data
+            return self.editor_data + (";" if self.has_separator else "")
 
         return self.editor_data + ";" + self.objects_data
 
@@ -48,13 +52,18 @@ def decode_k4_text(encoded: str) -> str:
 def decode_level_k4(encoded: str) -> LevelContent:
     """Descodifica el k4 de un nivel de Geometry Dash."""
 
-    content = decode_k4_text(encoded)
+    return parse_level_text(decode_k4_text(encoded))
+
+
+def parse_level_text(content: str) -> LevelContent:
+    """Separa el texto descodificado en datos del editor y objetos."""
 
     # Permitir niveles sin objetos.
     if ";" not in content:
         return LevelContent(
             editor_data=content,
             objects_data="",
+            has_separator=False,
         )
 
     editor_data, objects_data = content.split(";", 1)
@@ -71,8 +80,6 @@ def encode_level_k4(level: LevelContent) -> str:
     raw = level.serialize().encode("utf-8")
     compressed = gzip.compress(raw, mtime=0)
 
-    return (
-        base64.urlsafe_b64encode(compressed)
-        .decode("ascii")
-        .rstrip("=")
-    )
+    # GD escribe el k4 con relleno '=' (observado en todos los k4 de
+    # guardados reales de 2.1 y 2.2: longitud siempre múltiplo de 4).
+    return base64.urlsafe_b64encode(compressed).decode("ascii")

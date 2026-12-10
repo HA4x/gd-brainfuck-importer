@@ -5,11 +5,17 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "gd-brainfuck-importer"
 version = "0.1.0"
-description = "Convierte triggers JSON de gd-brainfuck en objetos de Geometry Dash"
+description = "Importa programas gd-brainfuck, niveles, objetos y triggers en guardados de Geometry Dash"
 requires-python = ">=3.10"
+# Sin dependencias de PyPI: solo biblioteca estándar (la GUI usa tkinter).
+dependencies = []
 
 [project.scripts]
 gd-brainfuck-importer = "gd_brainfuck_importer.cli:main"
+gd-brainfuck-dat = "gd_brainfuck_importer.dat_cli:main"
+
+[project.gui-scripts]
+gd-brainfuck-importer-gui = "gd_brainfuck_importer.app:main"
 
 [tool.setuptools.packages.find]
 where = ["."]

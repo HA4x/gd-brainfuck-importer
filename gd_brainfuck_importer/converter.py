@@ -1,5 +1,11 @@
 
-"""Conversión modular de triggers a objetos de Geometry Dash."""
+"""ANTIGUO: conversión «clásica» de triggers a objetos de Geometry Dash.
+
+No genera un programa que funcione en el juego (sin grupo propio 57, sin Spawn Triggered,
+Count sin modo…). La app y `dat_cli import-bf` usan `bf_proposal` con lo verificado en
+GD 2.2 (`workspace.brainfuck_conversion`). Se conserva solo por compatibilidad con
+`python -m gd_brainfuck_importer`.
+"""
 
 TRIGGER_OBJECT_IDS = {
     "Pickup": 1817,

@@ -1,0 +1,179 @@
+{
+  "level": "BF KEYS REF",
+  "description": "Fase 1 · Bloque A (Pickup) · Fase 5 · Bloques B (Count), C (Instant Count), D (Spawn) y E (opciones comunes de triggers). Las hipótesis NO están verificadas: solo orientan la comparación. Cada prueba se identifica por su marcador (un valor escrito en el editor que no se repite en el nivel).",
+  "ignored_keys": {
+    "2": "posición X",
+    "3": "posición Y"
+  },
+  "cases": [
+    {
+      "id": "A1",
+      "block": "Pickup",
+      "description": "Pickup base",
+      "changed_in_editor": "Item ID 901, Count 7",
+      "marker": "901",
+      "base": null,
+      "hypotheses": [
+        {"key": "1", "value": "1817", "meaning": "Número de objeto del Pickup trigger"},
+        {"key": "80", "value": "901", "meaning": "Item ID"},
+        {"key": "77", "value": "7", "meaning": "Count"}
+      ]
+    },
+    {
+      "id": "A2",
+      "block": "Pickup",
+      "description": "Override",
+      "changed_in_editor": "Item ID 902, Count 7, Override ✓",
+      "marker": "902",
+      "base": "A1",
+      "hypotheses": [
+        {"key": "449", "value": "1", "meaning": "Override activado"}
+      ]
+    },
+    {
+      "id": "A3",
+      "block": "Pickup",
+      "description": "Count negativo",
+      "changed_in_editor": "Item ID 903, Count -3",
+      "marker": "903",
+      "base": "A1",
+      "hypotheses": [
+        {"key": "77", "value": "-3", "meaning": "Count negativo guardado tal cual"}
+      ]
+    },
+    {
+      "id": "A4",
+      "block": "Pickup",
+      "description": "Modo o modificador (si existe)",
+      "changed_in_editor": "Item ID 904, Count 7, Multiply ✓, Modifier 2",
+      "marker": "904",
+      "base": "A1",
+      "optional": true,
+      "hypotheses": []
+    },
+    {
+      "id": "B1",
+      "block": "Count",
+      "description": "Count base",
+      "changed_in_editor": "Item ID 911, Target Count 5, Group ID (objetivo) 41",
+      "marker": "911",
+      "base": null,
+      "hypotheses": [
+        {"key": "1", "value": "1611", "meaning": "Número de objeto del Count trigger"},
+        {"key": "80", "value": "911", "meaning": "Item ID"},
+        {"key": "77", "value": "5", "meaning": "Target Count"},
+        {"key": "51", "value": "41", "meaning": "Grupo objetivo"}
+      ]
+    },
+    {
+      "id": "B2",
+      "block": "Count",
+      "description": "Activate Group",
+      "changed_in_editor": "Item ID 912, Target Count 5, Group ID 41, Activate Group ✓",
+      "marker": "912",
+      "base": "B1",
+      "hypotheses": [
+        {"key": "56", "value": "1", "meaning": "Activate Group activado"}
+      ]
+    },
+    {
+      "id": "B3",
+      "block": "Count",
+      "description": "Multi Activate",
+      "changed_in_editor": "Item ID 913, Target Count 5, Group ID 41, Multi Activate ✓",
+      "marker": "913",
+      "base": "B1",
+      "hypotheses": [
+        {"key": "104", "value": "1", "meaning": "Multi Activate activado"}
+      ]
+    },
+    {
+      "id": "C1",
+      "block": "Instant Count",
+      "description": "Instant Count, modo Equals",
+      "changed_in_editor": "Item ID 921, Target Count 5, Group ID 41, Equals",
+      "marker": "921",
+      "base": null,
+      "hypotheses": [
+        {"key": "1", "value": "1811", "meaning": "Número de objeto del Instant Count"},
+        {"key": "80", "value": "921", "meaning": "Item ID"},
+        {"key": "77", "value": "5", "meaning": "Target Count"},
+        {"key": "51", "value": "41", "meaning": "Grupo objetivo"}
+      ]
+    },
+    {
+      "id": "C2",
+      "block": "Instant Count",
+      "description": "Modo Larger",
+      "changed_in_editor": "Item ID 922, Target Count 5, Group ID 41, Larger",
+      "marker": "922",
+      "base": "C1",
+      "hypotheses": []
+    },
+    {
+      "id": "C3",
+      "block": "Instant Count",
+      "description": "Modo Smaller",
+      "changed_in_editor": "Item ID 923, Target Count 5, Group ID 41, Smaller",
+      "marker": "923",
+      "base": "C1",
+      "hypotheses": []
+    },
+    {
+      "id": "D1",
+      "block": "Spawn",
+      "description": "Spawn base",
+      "changed_in_editor": "Group ID (objetivo) 931, Delay 0",
+      "marker": "931",
+      "base": null,
+      "hypotheses": [
+        {"key": "1", "value": "1268", "meaning": "Número de objeto del Spawn trigger"},
+        {"key": "51", "value": "931", "meaning": "Grupo que se lanza"}
+      ]
+    },
+    {
+      "id": "D2",
+      "block": "Spawn",
+      "description": "Delay",
+      "changed_in_editor": "Group ID 932, Delay 0.02",
+      "marker": "932",
+      "base": "D1",
+      "hypotheses": [
+        {"key": "63", "value": "0.02", "meaning": "Delay en segundos"}
+      ]
+    },
+    {
+      "id": "E1",
+      "block": "Opciones comunes",
+      "description": "Pickup con Spawn Triggered",
+      "changed_in_editor": "Pickup: Item ID 941, Count 7, Spawn Triggered ✓",
+      "marker": "941",
+      "base": "A1",
+      "hypotheses": [
+        {"key": "62", "value": "1", "meaning": "Spawn Triggered activado"}
+      ]
+    },
+    {
+      "id": "E2",
+      "block": "Opciones comunes",
+      "description": "Spawn Triggered + Multi Trigger",
+      "changed_in_editor": "Pickup: Item ID 942, Count 7, Spawn Triggered ✓, Multi Trigger ✓",
+      "marker": "942",
+      "base": "E1",
+      "hypotheses": [
+        {"key": "87", "value": "1", "meaning": "Multi Trigger activado"}
+      ]
+    },
+    {
+      "id": "E3",
+      "block": "Opciones comunes",
+      "description": "Trigger dentro de un grupo",
+      "changed_in_editor": "Pickup: Item ID 943, Count 7; Edit Group → Group 41",
+      "marker": "943",
+      "base": "A1",
+      "hypotheses": [
+        {"key": "57", "value": "41", "meaning": "Grupos del trigger"}
+      ]
+    }
+  ]
+}
