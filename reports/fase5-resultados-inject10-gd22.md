@@ -291,4 +291,7 @@ etiqueta y 165, 150 de separación, como en inject16–19). Archivo:
 `output/CCLocalLevels_22_inject21.dat` (`62eaeeef…`); simulación: a 6, b 7, p 42 (x 2445–2745),
 c0 0, c1 65 (x 3885–4035). Instalado con GD cerrado; antes, el guardado =
 `output/gd22-despues-inject20/`.
-Observado (mensajes del usuario): pendiente.
+Observado (mensajes del usuario):
+
+- «ahora se ven perfectamente» → la disposición de los contadores automáticos se lee bien
+  jugando. Valores: pendiente de confirmar.
