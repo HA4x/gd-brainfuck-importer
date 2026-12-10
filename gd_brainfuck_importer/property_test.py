@@ -132,28 +132,39 @@ class PropertyBuild:
     sha256: str
 
 
-def build_property_test(input_path: Path, target_level: str, output: Path,
-                        labels: bool = True) -> PropertyBuild:
+def build_objects_test(input_path: Path, target_level: str, raw_objects: Sequence[str],
+                       output: Path) -> tuple[Workspace, str, list[LevelObject], Path, str]:
+    """Añade objetos ya posicionados a un nivel VACÍO con el flujo normal.
+
+    Sin remapeos (el nivel está vacío: no hay conflictos posibles) y sin
+    mover nada: el resultado debe ser exactamente estos objetos, en orden.
+    """
     ws = Workspace.open(input_path)
     target = _single(ws.save, target_level)
     if target.content().objects:
         raise ValueError(f"El nivel «{target_level}» ya tiene objetos; usa un nivel vacío")
-    placed = layout()
-    objects: list[LevelObject] = []
-    for case, x, y in placed:
-        objects.append(case_object(case, x, y))
-        if labels:
-            objects.append(label_object(case, x, y))
-    objects = [LevelObject.parse(o.serialize(), i) for i, o in enumerate(objects)]
-
-    # Mismo flujo de importación; las posiciones ya son las definitivas.
+    objects = [LevelObject.parse(raw, i) for i, raw in enumerate(raw_objects)]
     plan = ws.plan_objects(objects, [o.index for o in objects], target.slot,
                            ImportOptions(include_dependencies=False, remap_links=False))
-    if plan.count != len(objects) or plan.dx or plan.dy:
+    if plan.count != len(objects) or plan.dx or plan.dy or plan.remap or plan.link_remap:
         raise ValueError("El plan no coincide con los objetos de la prueba")
+    if [o.serialize() for o in plan.objects_to_add] != list(raw_objects):
+        raise ValueError("El plan ha modificado algún objeto")
     ws.apply_objects(plan, target.slot)
     result = ws.save_copy(output)
-    return PropertyBuild(ws, target.slot, placed, objects, result.path, result.sha256)
+    return ws, target.slot, objects, result.path, result.sha256
+
+
+def build_property_test(input_path: Path, target_level: str, output: Path,
+                        labels: bool = True) -> PropertyBuild:
+    placed = layout()
+    raws: list[str] = []
+    for case, x, y in placed:
+        raws.append(case_object(case, x, y).serialize())
+        if labels:
+            raws.append(label_object(case, x, y).serialize())
+    ws, slot, objects, path, sha = build_objects_test(input_path, target_level, raws, output)
+    return PropertyBuild(ws, slot, placed, objects, path, sha)
 
 
 def build_report(build: PropertyBuild, input_path: Path, checks, input_sha: str, commit: str) -> str:
