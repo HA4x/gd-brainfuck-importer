@@ -253,3 +253,22 @@ M0 0, M1 0, M2 12, W0 255, W1 4, X 1, Y 7, K 5).
 **Verificado jugando: bucles anidados, desbordamiento de 8 bits en los dos sentidos e if/else
 compilado desde pseudocódigo, los tres exportados de la web e importados con la app, en el
 mismo nivel y sin interferir.**
+
+Evidencia de inject19: `output/gd22-despues-inject19/` (`8ba3b619…`, 139/139 objetos equivalentes).
+
+## inject20: contadores automáticos (preparado e instalado 2026-12-10)
+
+El conversor añade un contador (1615) con etiqueta por variable después de la fila de triggers
+(`efe5baf`; el JSON de la web no conserva un «.» final, ver `bf_proposal.counter_cells`).
+Sin contadores puestos a mano: dos programas exportados con la web (`output/inject20-json/`) e
+importados con `dat_cli import-bf` en INJECT7 vacío (el segundo desplazado 3000 en X):
+
+| Programa | Contadores (creados por el importador) | Esperado |
+|---|---|---|
+| pseudocódigo `a = 6, b = 7, p = a * b, print p` | a, b, p en x ≈ 2445–2565, y 165 | 6, 7, 42 |
+| Brainfuck `++++++++[>++++++++<-]>+.` («A») | c0, c1 en x ≈ 3885–3945, y 165 | 0, 65 |
+
+Archivo: `output/CCLocalLevels_22_inject20.dat` (`08aa938c…`, 108 objetos, solo cambia k_0);
+simulación con el modelo verificado: esos valores y termina. Instalado con GD cerrado; antes,
+el guardado = `output/gd22-despues-inject19/`.
+Observado (mensajes del usuario): pendiente.
