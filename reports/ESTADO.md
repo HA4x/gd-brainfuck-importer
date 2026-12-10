@@ -5,6 +5,12 @@
 > **Objetivo desde el 2026-12-10: GD 2.2 (Steam, Windows 11).** Lo verificado en GD 2.1 sirve de
 > referencia y hay que repetirlo en 2.2. Siguiente prueba: `reports/procedimiento-inject7-gd22.md`.
 > Copia de solo lectura del guardado de 2.2: `output/gd22-windows-original/`.
+>
+> **inject7 (GD 2.2, `reports/fase4-resultados-inject7-gd22.md`):** verificado jugando Toggle
+> (apaga), Move (Y positivo = arriba), Pickup + Count encadenados; controles correctos. El caso C
+> (Spawn → Toggle «Spawn Triggered») falló: el Toggle actuó al pasar el jugador. GD 2.2 añade la
+> clave 155 a todos los objetos (significado sin identificar). Guardado activo: inject7 tal como lo
+> dejó GD (`757e949b…` en los dos archivos); restaurar `output/gd22-antes-inject7b/` con autorización.
 
 ## Verificado en el juego (GD 2.1, Linux + Bottles)
 
