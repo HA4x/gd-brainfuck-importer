@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "gd-brainfuck-importer"
-version = "0.3.0"
+version = "0.4.0"
 description = "Importa programas gd-brainfuck, niveles, objetos y triggers en guardados de Geometry Dash"
 requires-python = ">=3.10"
 # Sin dependencias de PyPI: solo biblioteca estándar (la GUI usa tkinter).
