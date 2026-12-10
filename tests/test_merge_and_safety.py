@@ -159,7 +159,11 @@ class TestWriteAndValidate(TempDirTest):
         with self.assertRaises(ValueError):
             write_save(save, self.original, expectation_for(save))
         alias = self.tmp / "alias.dat"
-        os.symlink(self.original, alias)
+        try:
+            os.symlink(self.original, alias)
+        except OSError:
+            # Windows sin «Modo de desarrollador» no permite crear enlaces simbólicos.
+            self.skipTest("el sistema no permite crear enlaces simbólicos")
         with self.assertRaises(ValueError):
             write_save(save, alias, expectation_for(save))
         self.assertEqual(sha256_file(self.original), self.digest)
