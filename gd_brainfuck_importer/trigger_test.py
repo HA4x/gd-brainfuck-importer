@@ -272,7 +272,56 @@ CASES_V4: tuple[TriggerCase, ...] = (
     ),
 )
 
+# --------------------------------------------------------------------------
+# inject10 (GD 2.2): primer programa Brainfuck real
+# --------------------------------------------------------------------------
+# El ejemplo de gd-brainfuck-web (c = a + b con a = 3, b = 4, usando bucles y
+# una celda temporal) traducido por bf_proposal con lo verificado en GD 2.2.
+# El programa empieza solo (Spawn de entrada en x=45) y termina en ~1-2 s.
+# Después, una fila de comprobaciones que el jugador activa al pasar: cada
+# Instant Count «item = valor esperado» apaga su bloque. Controles: c > 7
+# (no debe cumplirse) y un item que nadie usa = 0 (debe cumplirse siempre).
+EXAMPLE_JSON = Path(__file__).resolve().parent.parent / "examples" / "gd-brainfuck-triggers.json"
+
+
+def _check_case(letter: str, x: float, item: int, value: int, mode: int | None, n: int,
+                meaning: str, expect: str) -> TriggerCase:
+    spawned, block_group = 100 + n, 110 + n
+    return TriggerCase(
+        letter, f"comprobación: {meaning} → bloque {letter}",
+        (_instant_count(x, item, value, spawned, mode),
+         f"1,1049,2,{6000 + 30 * n:g},3,15,57,{spawned},62,1,36,1,51,{block_group}",
+         _block_v2(x + 150, block_group), _label_v2(x + 150, letter)),
+        f"Al pasar por x ≈ {x:g}: ¿{letter} desaparece o se queda? (esperado: {expect})",
+    )
+
+
+def brainfuck_cases() -> tuple[TriggerCase, ...]:
+    import json
+    from .bf_proposal import Assumptions, propose
+    document = json.loads(EXAMPLE_JSON.read_text(encoding="utf-8"))
+    proposal = propose(document, Assumptions.verified_gd22())
+    if not proposal.ok:
+        raise ValueError(f"la propuesta tiene bloqueos: {proposal.blockers}")
+    return (
+        TriggerCase("PROG", "programa c = a + b (ejemplo de la web) traducido por bf_proposal "
+                            "(verified_gd22): Spawn de entrada + 51 triggers", tuple(proposal.objects),
+                    "Nada visible: se ejecuta solo al empezar el nivel."),
+        _check_case("A", 2400, 1, 3, None, 1, "item 1 (a) = 3", "desaparece"),
+        _check_case("B", 2700, 2, 4, None, 2, "item 2 (b) = 4", "desaparece"),
+        _check_case("C", 3000, 3, 7, None, 3, "item 3 (c) = 7", "desaparece"),
+        _check_case("T", 3300, 4, 0, None, 4, "item 4 (tmp) = 0", "desaparece"),
+        _check_case("X", 3600, 3, 7, 1, 5, "control: item 3 (c) > 7", "se queda"),
+        _check_case("Z", 3900, 20, 0, None, 6, "control: item 20 (nadie lo usa) = 0", "desaparece"),
+    )
+
+
 SUITES = {"inject5": CASES, "inject6": CASES_V2, "inject8": CASES_V3, "inject9": CASES_V4}
+try:
+    CASES_V5 = brainfuck_cases()
+    SUITES["inject10"] = CASES_V5
+except (OSError, ValueError):  # sin el ejemplo de la web no hay batería inject10
+    CASES_V5 = ()
 
 
 def all_objects(cases: tuple[TriggerCase, ...] = CASES) -> list[str]:

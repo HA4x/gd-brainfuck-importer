@@ -115,6 +115,28 @@ class TestTriggerTest(unittest.TestCase):
         self.assertEqual(sorted(o.get("77") for o in objects if o.object_id == "1811" and o.get("80") == "15"),
                          ["2", "7"])
 
+    def test_inject10_program_and_checks(self):
+        from gd_brainfuck_importer.bf_proposal import Assumptions, simulate_gd
+        cases = trigger_test.CASES_V5
+        self.assertEqual([c.name for c in cases], ["PROG", "A", "B", "C", "T", "X", "Z"])
+        program = list(cases[0].objects)
+        # El programa, simulado con lo verificado en 2.2, deja a=3, b=4, c=7, tmp=0.
+        result = simulate_gd(program, Assumptions.verified_gd22())
+        self.assertTrue(result.finished)
+        self.assertEqual({k: result.items.get(k, 0) for k in (1, 2, 3, 4)}, {1: 3, 2: 4, 3: 7, 4: 0})
+        objects = [LevelObject.parse(r, i) for i, r in enumerate(trigger_test.all_objects(cases))]
+        positions = [(o.x, o.y) for o in objects]
+        self.assertEqual(len(positions), len(set(positions)))
+        # Las comprobaciones empiezan después del programa y no comparten grupos ni items con él.
+        prog = [LevelObject.parse(r) for r in program]
+        prog_groups = {g for o in prog for g in o.groups} | {int(o.get("51")) for o in prog if o.get("51")}
+        checks = [LevelObject.parse(r) for c in cases[1:] for r in c.objects]
+        self.assertGreater(min(float(o.x) for o in checks), max(float(o.x) for o in prog))
+        self.assertFalse(prog_groups & ({g for o in checks for g in o.groups} |
+                                        {int(o.get("51")) for o in checks if o.get("51")}))
+        self.assertNotIn("20", {o.get("80") for o in prog})
+        self.assertFalse(any(o.get("87") for o in objects))
+
     def test_suite_option(self):
         with tempfile.TemporaryDirectory() as tmp:
             tmp = Path(tmp)
