@@ -52,12 +52,22 @@ Como 62 se conserva, la hipótesis «62 no se guarda» queda descartada en el ar
 
 **Editor de 2.2 (usuario):** el Toggle final tiene «Spawn Triggered» marcado, Group ID 4, y está
 en el grupo 3. La hipótesis 1 queda descartada: el objeto es exactamente el previsto (62, 57 y 51
-vistos en el editor de 2.2). Queda por aclarar el comportamiento: si C desapareció al pasar por el
-Spawn (x=1350, antes de llegar a C en x=1500) o de verdad al final del nivel (x=4200, después de F).
+vistos en el editor de 2.2).
+
+**Aclarado jugando (modo práctica):** C desaparece **justo antes de que el jugador llegue a él**, es
+decir, al pasar por el Spawn (x=1350; C está en x=1500). «Al final» se refería a eso, no al final
+del nivel. **Caso C verificado jugando:** el Spawn lanza el grupo 3 y el Toggle «Spawn Triggered»
+de ese grupo se ejecuta aunque esté mucho más adelante (x=4200).
+
+## Resumen: los 6 casos verificados jugando en GD 2.2
+
+Toggle (apaga), Move (Y positivo = arriba), Spawn → trigger «Spawn Triggered» de otro grupo,
+Pickup (suma) → Count (salta al alcanzar el valor), y los dos controles.
 
 ## Lo que significa para Brainfuck
 
 - Pickup y Count encadenados funcionan: la base para modificar y comprobar celdas.
 - El Pickup de 2.2 tiene Override: el bloqueo «override» de 2.1 desaparece en 2.2 (falta la clave).
 - El Count no compara mayor/menor: los bucles necesitan otro trigger (por probar en 2.2).
-- **El encadenado con Spawn, base del programa, no está verificado** (caso C).
+- **El encadenado con Spawn, base del programa, funciona** (caso C): un trigger «Spawn Triggered»
+  se ejecuta cuando lo lanza un Spawn, esté donde esté en el nivel.
