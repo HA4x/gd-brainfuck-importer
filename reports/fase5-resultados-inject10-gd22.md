@@ -242,3 +242,9 @@ programas con `dat_cli import-bf` (desplazados 0, 120 y 240 en Y). Archivo:
 `output/CCLocalLevels_22_inject19.dat` (`b58f0a16…`, 139 objetos, solo cambia k_0).
 Simulación con el modelo verificado: los valores esperados y termina. Sin la corrección, la
 multiplicación (249, 4, 20) y el if/else (y = 0) fallarían.
+
+### inject19 instalado (2026-12-10)
+
+Copiado a los dos `CCLocalLevels*.dat` con GD cerrado; antes, el guardado =
+`output/gd22-despues-inject18/` (`2148e22b…` / `941123fb…`). `CCGameManager*.dat` sin tocar.
+Observado (mensajes del usuario): pendiente.
