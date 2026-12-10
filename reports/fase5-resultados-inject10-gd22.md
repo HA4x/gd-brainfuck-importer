@@ -147,3 +147,10 @@ desaparece al llegar»**.
   ni 3 Pickup en el cuerpo, ni la entrada por grupo de preparación impiden la vuelta** (por
   separado).
 - El programa falla también con la vuelta a 0.1 s: el retardo no es la causa.
+
+## inject16 (instalado 2026-12-10)
+
+`output/CCLocalLevels_22_inject16.dat` (`38c16877…`, commit `870987b`) copiado a los dos
+`CCLocalLevels*.dat` con GD cerrado; antes, el guardado = `output/gd22-despues-inject15/`.
+Contadores 1615 (Sa Sb Sc St Pa Pb Pc Pt V6 V7 K, K = control con 5), bloques V6, V7, Z.
+Observado: pendiente.
