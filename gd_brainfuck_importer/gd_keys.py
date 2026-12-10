@@ -16,6 +16,10 @@ from dataclasses import dataclass
 
 OBSERVED = "observado"
 HYPOTHESIS = "hipótesis"
+# El editor de GD 2.1 muestra el valor de la clave en un campo concreto de
+# Edit Object / Edit Group. Verifica la correspondencia clave → campo, NO
+# el comportamiento al jugar.
+EDITOR = "visto en el editor"
 
 KEY_OBJECT_ID = "1"
 KEY_X = "2"
@@ -44,13 +48,30 @@ KEYS: dict[str, KeyInfo] = {
         KeyInfo("3", "posición Y", OBSERVED,
                 "presente en todos los objetos; coincide con la colocación"),
         KeyInfo("57", "grupos del objeto (lista separada por '.')", HYPOTHESIS,
-                "formato observado en guardados reales; significado no verificado"),
-        KeyInfo("51", "grupo objetivo de un trigger", HYPOTHESIS,
-                "aparece en triggers (901, 1006, 1049, 1268, 1611…)"),
+                "inject5 (GD 2.1): Edit Group del Toggle T7 muestra «Group ID 3» (57=3); en los bloques "
+                "la lectura fue «sin grupo» pese a que GD conservó 57 al guardar: pendiente"),
+        KeyInfo("51", "grupo objetivo de un trigger", EDITOR,
+                "inject5 (GD 2.1): «Group ID» en Toggle y Spawn, «Target Group ID» en Move, «Target ID» en "
+                "Count; efecto al jugar sin verificar"),
+        KeyInfo("77", "cantidad (Pickup «Count») / valor objetivo (Count «Target Count»)", EDITOR,
+                "inject5 (GD 2.1): Pickup «Count 3», Count «Target Count 3»; GD omite el valor 0"),
+        KeyInfo("62", "Spawn Triggered", EDITOR,
+                "inject5 (GD 2.1): casilla marcada con 62=1 (T7), desmarcada sin 62; en Future Funk 2 "
+                "siempre aparece con 57 (376/376)"),
+        KeyInfo("56", "Activate Group (Toggle, Count)", HYPOTHESIS,
+                "inject5 (GD 2.1): casilla desmarcada sin 56; 56=1 no probado"),
+        KeyInfo("28", "Move X (guardado = valor del editor × 3)", EDITOR,
+                "inject5 (GD 2.1): 28=0 → «Move X 0»; 4142/4142 valores en 2.1 son múltiplos de 3"),
+        KeyInfo("29", "Move Y (guardado = valor del editor × 3)", EDITOR,
+                "inject5 (GD 2.1): 29=60 → «Move Y 20»; 4142/4142 valores en 2.1 son múltiplos de 3"),
+        KeyInfo("10", "Move Time (segundos)", EDITOR, "inject5 (GD 2.1): 10=0.5 → «Move Time 0.50»"),
+        KeyInfo("30", "Easing del Move", EDITOR, "inject5 (GD 2.1): 30=0 → «Easing None»"),
+        KeyInfo("36", "presente en todos los triggers", OBSERVED,
+                "7645/7645 triggers de Future Funk 2; GD la conserva; no se ve en el editor"),
         KeyInfo("71", "segundo grupo (centro / destino) de un trigger", HYPOTHESIS,
                 "aparece en 901, 1346 y 1347"),
-        KeyInfo("80", "item ID (o ID de bloque en objetos de colisión)", HYPOTHESIS,
-                "aparece en 1611, 1811, 1815, 1816, 1817…; cambia de sentido según el objeto"),
+        KeyInfo("80", "item ID (o ID de bloque en objetos de colisión)", EDITOR,
+                "inject5 (GD 2.1): «Item ID» en Pickup y Count; en otros objetos (1815, 1816…) sin verificar"),
         KeyInfo("21", "canal de color principal", HYPOTHESIS,
                 "muy frecuente en decoración"),
         KeyInfo("22", "canal de color secundario", HYPOTHESIS,

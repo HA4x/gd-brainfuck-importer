@@ -27,7 +27,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Callable, Sequence
 
-from .gd_keys import KEYS, KEY_X, KEY_Y, OBSERVED, is_trigger
+from .gd_keys import KEYS, KEY_X, KEY_Y, is_trigger
 from .level_codec import decode_k4_text
 from .level_objects import LevelObject, format_number
 from .object_importer import POSITION_AT, ImportOptions
@@ -473,7 +473,7 @@ def _status(key: str) -> str:
     info = KEYS.get(key)
     if info is None:
         return "desconocido"
-    return "observado" if info.status == OBSERVED else "hipótesis"
+    return info.status
 
 
 def _meaning(key: str) -> str:
