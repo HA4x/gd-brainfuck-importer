@@ -160,12 +160,15 @@ class TestSimpleMode(AppTestCase):
         self.assertTrue(list((self.tmp / "home" / "guardados validados").glob("*.dat")))
         self.assertIn("Listo", simple.result_text.get())
         self.assertEqual(simple.level_counts["k_0"], 61)   # recargado y recontado
+        self.assertEqual(simple.selected_slot(), "k_0")
+        self.assertIn("acabas de importar", simple.level_text.get())
 
         with mock.patch("gd_brainfuck_importer.simple_view.gd_running", return_value=False):
             simple.undo()
             self.wait(lambda: not self.app.busy and not simple.counting)
         self.assertEqual(sha256_file(self.save), original)
         self.assertIn("Deshecho", simple.result_text.get())
+        self.assertIn("vacío", simple.level_text.get())
         self.assertFalse(self.errors(), self.events)
 
     def test_refuses_while_gd_is_open(self):

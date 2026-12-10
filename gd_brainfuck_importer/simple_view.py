@@ -34,6 +34,7 @@ class SimpleView(ttk.Frame):
         self.level_counts: dict[str, int | None] = {}
         self.level_slots: dict[str, str] = {}
         self.last_backup = None
+        self.imported_slot: str | None = None   # nivel donde se acaba de importar
         self.counting = False
         self._counted = None   # guardado cuyos niveles ya se han contado
 
@@ -127,6 +128,9 @@ class SimpleView(ttk.Frame):
         elif self.counting:
             self.level_text.set("Mirando qué niveles están vacíos…")
             self.level_label.configure(style="CardMuted.TLabel")
+        elif slot and slot == self.imported_slot:
+            self.level_text.set("✓ Aquí está el programa que acabas de importar.")
+            self.level_label.configure(style="Ok.TLabel")
         elif slot and count == 0:
             self.level_text.set("✓ Nivel vacío: perfecto para el programa.")
             self.level_label.configure(style="Ok.TLabel")
@@ -291,6 +295,7 @@ class SimpleView(ttk.Frame):
             ), parent=self.app)
             return False
         self.app.tab_bf.load_data(text)
+        self.imported_slot = None
         names = [label for _item, label in counter_cells(document)]
         shown = ", ".join(names[:8]) + ("…" if len(names) > 8 else "")
         self.program_text.set(f"{name}\n{len(document['triggers'])} triggers"
@@ -355,6 +360,7 @@ class SimpleView(ttk.Frame):
 
         def done(backup):
             self.last_backup = backup
+            self.imported_slot = slot
             self.show_result(
                 f"✓ Listo: el programa está en «{name}».\n"
                 "Abre Geometry Dash y juega el nivel: el programa empieza al pasar por el principio.",
@@ -384,6 +390,7 @@ class SimpleView(ttk.Frame):
 
         def done(_previous):
             self.last_backup = None
+            self.imported_slot = None
             self.show_result("Deshecho: tu guardado está como antes de importar.")
             self.app.open_target(ws.path)
 
